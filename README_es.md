@@ -15,7 +15,7 @@
 [Guía de uso](https://github.com/alejandro-meza/logolith/blob/main/docs/guia.md) ·
 [Cambios](https://github.com/alejandro-meza/logolith/blob/main/CHANGELOG.md)
 
-<img src="https://raw.githubusercontent.com/alejandro-meza/logolith/main/docs/img/sample-sheet-es.png" width="640" alt="Hoja de muestras de logolith: el texto mi-cli en dos fuentes y dos paletas, con cada variante numerada">
+<img src="https://raw.githubusercontent.com/alejandro-meza/logolith/main/docs/img/sample-sheet.png" width="640" alt="El asistente de logolith, en inglés: el texto my-program en los cinco modos de gradiente, de naranja a violeta, y el menú para elegir uno">
 
 </div>
 

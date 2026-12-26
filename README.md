@@ -15,7 +15,7 @@
 [User guide](https://github.com/alejandro-meza/logolith/blob/main/docs/guide.md) ·
 [Changelog](https://github.com/alejandro-meza/logolith/blob/main/CHANGELOG.md)
 
-<img src="https://raw.githubusercontent.com/alejandro-meza/logolith/main/docs/img/sample-sheet.png" width="640" alt="logolith sample sheet: the text mi-cli in two fonts and two palettes, with every variant numbered">
+<img src="https://raw.githubusercontent.com/alejandro-meza/logolith/main/docs/img/sample-sheet.png" width="640" alt="The logolith wizard: the text my-program in the five gradient modes, from orange to violet, and the menu to choose one">
 
 </div>
 
