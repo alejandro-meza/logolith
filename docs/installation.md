@@ -9,14 +9,14 @@ working on its code.
 isolated from the system Python.
 
 ```bash
-pipx install git+https://github.com/alejandro-meza/logolith.git
+pipx install logolith
 ```
 
 ```bash
-uv tool install git+https://github.com/alejandro-meza/logolith.git
+uv tool install logolith
 ```
 
-To update, add `--force` to the `pipx` command or `--reinstall` to the `uv` command.
+To update: `pipx upgrade logolith` or `uv tool upgrade logolith`.
 
 ### From a clone
 

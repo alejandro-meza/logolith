@@ -176,8 +176,6 @@ El proyecto destino lo declara como dependencia opcional:
 logo = ["logolith>=0.3,<1"]
 ```
 
-logolith todavía no está en PyPI; hasta entonces, el extra se prueba con un wheel local.
-
 Si logolith falta o su versión es incompatible, se imprime el logo por defecto con la paleta
 pedida y un `RuntimeWarning`. Si está disponible y la fuente o el modo no son válidos,
 `render_logo()` produce un `ValueError` antes de imprimir.

@@ -6,6 +6,8 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-26
+
 ### Fixed
 
 - `install.sh --check` and `uninstall.sh` recognize installations made with

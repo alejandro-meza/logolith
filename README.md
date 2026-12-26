@@ -47,13 +47,13 @@ always in English.
 Requires Python 3.10 or later.
 
 ```bash
-pipx install git+https://github.com/alejandro-meza/logolith.git
+pipx install logolith
 ```
 
 Or with `uv`:
 
 ```bash
-uv tool install git+https://github.com/alejandro-meza/logolith.git
+uv tool install logolith
 ```
 
 The [installation guide](https://github.com/alejandro-meza/logolith/blob/main/docs/installation.md) covers installing from a clone,

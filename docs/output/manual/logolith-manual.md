@@ -33,14 +33,14 @@ working on its code.
 isolated from the system Python.
 
 ```bash
-pipx install git+https://github.com/alejandro-meza/logolith.git
+pipx install logolith
 ```
 
 ```bash
-uv tool install git+https://github.com/alejandro-meza/logolith.git
+uv tool install logolith
 ```
 
-To update, add `--force` to the `pipx` command or `--reinstall` to the `uv` command.
+To update: `pipx upgrade logolith` or `uv tool upgrade logolith`.
 
 ### From a clone
 
@@ -329,8 +329,6 @@ The target project declares it as an optional dependency:
 [project.optional-dependencies]
 logo = ["logolith>=0.3,<1"]
 ```
-
-logolith is not on PyPI yet; until then, the extra is tested with a local wheel.
 
 If logolith is missing or its version is incompatible, the default logo is printed with
 the requested palette and a `RuntimeWarning`. If it is available and the font or mode is

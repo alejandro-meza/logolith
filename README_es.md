@@ -47,13 +47,13 @@ siempre queda en inglés.
 Requiere Python 3.10 o posterior.
 
 ```bash
-pipx install git+https://github.com/alejandro-meza/logolith.git
+pipx install logolith
 ```
 
 También con `uv`:
 
 ```bash
-uv tool install git+https://github.com/alejandro-meza/logolith.git
+uv tool install logolith
 ```
 
 La [guía de instalación](https://github.com/alejandro-meza/logolith/blob/main/docs/instalacion.md)

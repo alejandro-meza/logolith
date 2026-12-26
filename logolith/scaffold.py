@@ -200,13 +200,10 @@ To choose another font or mode, declare this extra in your CLI's `pyproject.toml
 logo = ["logolith>=0.3,<1"]
 ```
 
-Once published, users can run `pip install "my-cli[logo]"`, where `my-cli` is the
+Users can then run `pip install "my-cli[logo]"`, where `my-cli` is the
 distribution name of your project. The extra also installs logolith's dependencies:
 pyfiglet, rich, typer and questionary. The render API imports neither Typer nor
 Questionary.
-
-**logolith is not on PyPI yet.** Until it is published, use a local logolith wheel
-to test the integration; the extra cannot be installed from PyPI.
 
 The module exposes `runtime_available()`, `available_fonts()` and `available_modes()`.
 Without a compatible API, the lists only contain the frozen font and mode. With

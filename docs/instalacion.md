@@ -9,14 +9,14 @@ trabajar sobre su código.
 de la Python del sistema.
 
 ```bash
-pipx install git+https://github.com/alejandro-meza/logolith.git
+pipx install logolith
 ```
 
 ```bash
-uv tool install git+https://github.com/alejandro-meza/logolith.git
+uv tool install logolith
 ```
 
-Para actualizar, agregar `--force` al comando de `pipx` o `--reinstall` al de `uv`.
+Para actualizar: `pipx upgrade logolith` o `uv tool upgrade logolith`.
 
 ### Desde un clon
 

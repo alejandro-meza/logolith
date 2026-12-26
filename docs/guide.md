@@ -177,8 +177,6 @@ The target project declares it as an optional dependency:
 logo = ["logolith>=0.3,<1"]
 ```
 
-logolith is not on PyPI yet; until then, the extra is tested with a local wheel.
-
 If logolith is missing or its version is incompatible, the default logo is printed with
 the requested palette and a `RuntimeWarning`. If it is available and the font or mode is
 not valid, `render_logo()` raises a `ValueError` before printing.

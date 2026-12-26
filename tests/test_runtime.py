@@ -522,7 +522,6 @@ def test_eject_runtime_guide_explains_optional_extra(tmp_path):
     assert "--logo-font" in guide
     assert "choices=available_fonts()" in guide
     assert "from demo_cli.logo import available_fonts, render_logo" in guide
-    assert "logolith is not on PyPI yet" in guide
     assert "typer and questionary" in guide
 
 

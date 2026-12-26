@@ -38,7 +38,7 @@ If it is missing, stop and offer to install it. Do not replace it with `pyfiglet
 your own.
 
 ```bash
-pipx install git+https://github.com/alejandro-meza/logolith.git
+pipx install logolith
 ```
 
 `logolith <command> --help` has the exact options. If it differs from this document, the help is
