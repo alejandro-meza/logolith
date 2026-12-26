@@ -1,0 +1,88 @@
+# Integrating the logo into a CLI
+
+## Python
+
+`logolith eject` writes `logo.txt` with the art and `__init__.py` with `display_logo()`,
+`build_logo_text()` and `render_logo()`. The target CLI only needs `rich`; it does not need
+`logolith` installed.
+
+### Startup guard
+
+`render_logo()` always prints. Put the decision in the CLI's code, not in the generated module,
+which is overwritten when you regenerate it:
+
+```python
+from rich.console import Console
+
+from my_cli.logo import display_logo, render_logo
+
+
+def show_logo() -> None:
+    """Print the logo only on a terminal wide enough to hold it."""
+    console = Console()
+    width = max((len(line) for line in display_logo().splitlines()), default=0)
+    if console.is_terminal and console.width >= width:
+        render_logo()
+```
+
+With `NO_COLOR`, Rich prints the art without color: it needs no special handling.
+
+### Text below the logo
+
+To center the version or another line, use the same `width`:
+
+```python
+console.print(f"v{version}".center(width), style="dim", highlight=False)
+```
+
+### Shipping `logo.txt` in the package
+
+If it is missing, the module uses an internal copy of the art and **does not warn**, so you have to
+look in the wheel. With setuptools:
+
+```toml
+[tool.setuptools.package-data]
+my_cli = ["logo/*.txt"]
+```
+
+If `packages` is written by hand, add `my_cli.logo` too. To check:
+
+```bash
+uv build --wheel && unzip -l dist/*.whl | grep logo
+```
+
+## Bash
+
+`logolith eject --format bash` writes `logo.sh`, which defines `print_logo` and reads `logo.txt`
+from its own directory:
+
+```bash
+source "$script_dir/logo/logo.sh"
+print_logo
+```
+
+It already prints nothing outside a terminal, with `NO_COLOR` or with `TERM=dumb`. It does not check
+the width: compare it with `tput cols` before calling it if the logo is wide. Install `logo.txt`
+next to `logo.sh`.
+
+## Other languages
+
+Check first whether `logolith eject --help` offers a `--format` for the language. If not:
+
+1. Generate the art: `logolith gen "my-cli" --font slant -o resources/logo.txt`.
+2. Take the colors from `gradient_left_to_right` in the chosen variant of the manifest.
+3. Write the printing code in the CLI's language, with one color per line. That matches the
+   `vertical` mode: show the user only that mode in `sheet`, so they see what they will get.
+4. Print nothing if the output is not a terminal or the width is not enough, and respect `NO_COLOR`.
+
+## When to show it
+
+Once per run: when the interactive menu or the welcome screen opens, not on every redraw or
+subcommand.
+
+## Changing an existing logo
+
+- **Colors, font or mode:** repeat `sheet` and `eject`. It overwrites the generated code: check
+  first with `git diff` and `git log` whether someone edited it.
+- **A logo that comes out in a single color:** look for a style applied to the whole block, such as
+  `console.print(logo, style=...)` or `[cyan]{logo}[/cyan]`, and replace it with the generated code.

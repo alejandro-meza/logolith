@@ -1,0 +1,159 @@
+name: Release
+
+# Dos entradas:
+#   - un tag `v*` publica en PyPI;
+#   - la ejecución manual publica en TestPyPI, para poder ensayar el pipeline
+#     sin quemar un número de versión en el índice real. Nunca llega a PyPI.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión que se ensaya, por ejemplo 0.3.0"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# Sin `cancel-in-progress`: un release cortado a la mitad de una subida es peor
+# que un release que corre dos veces.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: la versión coincide con el tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # setuptools-scm deriva la versión de los tags: sin historial
+          # completo saldría un número inventado.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # La versión se deriva del tag, así que no puede contradecirlo. Lo que sí
+      # puede pasar es que el build no vea el tag —historial incompleto, un tag
+      # que quedó sin pushear— y publique un `0.2.1.dev4+g…` en lugar del número
+      # que se quiso publicar. En PyPI eso es inmutable.
+      - name: la versión derivada es exactamente la del tag
+        if: github.ref_type == 'tag'
+        run: |
+          pip install --quiet setuptools-scm
+          python3 - <<'PY'
+          import os, sys
+          from setuptools_scm import get_version
+
+          derivada = get_version()
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          if derivada != tag:
+              sys.exit(f"el tag dice {tag}, setuptools-scm deriva {derivada}")
+          print(f"versión {derivada}")
+          PY
+
+      # El changelog es parte del release, no una tarea posterior: si el tag no
+      # tiene su entrada, la versión sale sin que nadie pueda saber qué cambió.
+      - name: el changelog tiene la entrada de esta versión
+        if: github.ref_type == 'tag'
+        run: |
+          set -eu
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "^## \[${version}\]" CHANGELOG.md || {
+            echo "::error::falta la sección [${version}] en CHANGELOG.md"; exit 1;
+          }
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # setuptools-scm deriva la versión de los tags: sin historial
+          # completo saldría un número inventado.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # Package indexes reject local versions such as `0.3.1.dev4+g1a2b3c4`, which is
+      # what setuptools-scm derives between tags. A rehearsal gets `X.Y.Z.devN`
+      # instead, with the run number, so each one can be uploaded.
+      - name: choose the rehearsal version
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          set -eu
+          if [[ ! "$REQUESTED" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::expected a version like 0.3.0, got '$REQUESTED'"; exit 1
+          fi
+          echo "SETUPTOOLS_SCM_PRETEND_VERSION=${REQUESTED}.dev${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+
+      # Se verifica el artefacto exacto que se va a publicar, no una copia del
+      # árbol. Que el arte falte en el wheel ya pasó una vez: es silencioso,
+      # porque el módulo generado trae un fallback embebido que lo tapa.
+      - name: el wheel lleva el arte y el comando
+        run: |
+          set -eu
+          contenido=$(python -m zipfile -l dist/*.whl)
+          echo "$contenido"
+          case "$contenido" in
+            *logolith/logo/logo.txt*) ;;
+            *) echo "::error::logo.txt no está en el wheel"; exit 1;;
+          esac
+
+      - name: el paquete instalado arranca y sabe su versión
+        run: |
+          set -eu
+          python -m venv /tmp/instalado
+          /tmp/instalado/bin/pip install --quiet dist/*.whl
+          # Desde /tmp: en la raíz del repositorio, `import logolith` encontraría
+          # la copia del checkout en vez de la instalada.
+          cd /tmp
+          reportada=$(/tmp/instalado/bin/logolith --version)
+          echo "$reportada"
+          esperada="${SETUPTOOLS_SCM_PRETEND_VERSION:-${GITHUB_REF_NAME#v}}"
+          case "$reportada" in
+            *"$esperada"*) ;;
+            *) echo "::error::el comando reporta '$reportada' y se esperaba $esperada"; exit 1;;
+          esac
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      # Trusted publishing. No hay ningún token de API en los secrets de este
+      # repositorio, y no debería haberlo nunca: PyPI valida los claims de OIDC
+      # —dueño, repositorio, nombre del workflow—, que sobreviven a que el
+      # repositorio se haga público.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      # Las atestaciones PEP 740 vienen activadas por defecto y sólo funcionan
+      # con trusted publishing, que es esto.
+      - uses: pypa/gh-action-pypi-publish@v1.14.2
+        with:
+          repository-url: >-
+            ${{ github.event_name == 'workflow_dispatch'
+                && 'https://test.pypi.org/legacy/'
+                || 'https://upload.pypi.org/legacy/' }}
+          # Un ensayo repite la misma versión todo el tiempo; un release de
+          # verdad nunca debe pasar en silencio sobre un archivo que ya existe.
+          skip-existing: ${{ github.event_name == 'workflow_dispatch' }}

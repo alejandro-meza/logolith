@@ -1,0 +1,326 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # setuptools-scm deriva la versión de los tags: sin historial
+          # completo saldría un número inventado.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: pytest
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # setuptools-scm deriva la versión de los tags: sin historial
+          # completo saldría un número inventado.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      # ruff está pinneado en el extra dev: la salida del formateador cambia
+      # entre releases, así que una instalación flotante hace que CI no coincida
+      # con el árbol formateado localmente.
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+
+  integracion:
+    name: el módulo generado vive sin logolith
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # setuptools-scm deriva la versión de los tags: sin historial
+          # completo saldría un número inventado.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build
+
+      # El arte es un dato del paquete, no código: si no se declara, el wheel
+      # se construye igual y la suite sigue en verde, porque los tests corren
+      # sobre el checkout y el módulo generado trae un fallback embebido que
+      # tapa la falta. Sólo se nota en una instalación real.
+      - name: el arte viaja en el wheel
+        run: |
+          set -eu
+          contenido=$(python -m zipfile -l dist/*.whl)
+          echo "$contenido"
+          case "$contenido" in
+            *logolith/logo/logo.txt*) ;;
+            *) echo "::error::logo.txt no está en el wheel"; exit 1;;
+          esac
+          # Same reason: the skill is data too, and its command would fail.
+          case "$contenido" in
+            *logolith/skill/ascii-logo/SKILL.md*) ;;
+            *) echo "::error::the skill is not in the wheel"; exit 1;;
+          esac
+
+      - name: el flujo sheet → manifiesto → eject, sobre el paquete instalado
+        run: |
+          set -eu
+          python -m venv /tmp/instalado
+          /tmp/instalado/bin/pip install --quiet dist/*.whl
+          mkdir -p /tmp/destino/mi_cli
+          touch /tmp/destino/mi_cli/__init__.py
+          cd /tmp/destino
+          /tmp/instalado/bin/logolith sheet "demo" \
+            --color "#2563eb" --font smblock --mode vertical \
+            --no-color --manifest /tmp/destino/m.json > /dev/null
+          /tmp/instalado/bin/logolith eject --package mi_cli \
+            --manifest /tmp/destino/m.json --pick 1 \
+            -o /tmp/destino/mi_cli/logo/__init__.py \
+            --resource-out /tmp/destino/mi_cli/logo/logo.txt \
+            --readme-out /tmp/destino/mi_cli/logo/README.md
+          test -s /tmp/destino/mi_cli/logo/logo.txt
+          test -s /tmp/destino/mi_cli/logo/README.md
+          mkdir -p /tmp/destino/runtime_cli
+          touch /tmp/destino/runtime_cli/__init__.py
+          /tmp/instalado/bin/logolith eject --package runtime_cli --runtime \
+            --manifest /tmp/destino/m.json --pick 1 \
+            -o /tmp/destino/runtime_cli/logo/__init__.py \
+            --resource-out /tmp/destino/runtime_cli/logo/logo.txt \
+            --readme-out /tmp/destino/runtime_cli/logo/README.md
+          test -s /tmp/destino/runtime_cli/logo/logo.txt
+          test -s /tmp/destino/runtime_cli/logo/README.md
+
+      # La promesa del producto: el módulo eyectado se pega en OTRO CLI, uno que
+      # no tiene logolith instalado y nunca lo va a tener. Su única dependencia
+      # es rich. La suite no puede ver esto — corre con logolith importado.
+      #
+      # Se ejecuta desde /tmp a propósito: parado en la raíz del repositorio,
+      # `import logolith` encontraría la copia del checkout que está en el cwd
+      # y el job pasaría sin probar nada.
+      - name: el módulo generado renderiza con rich y nada más
+        run: |
+          set -eu
+          python -m venv /tmp/pelado
+          /tmp/pelado/bin/pip install --quiet rich
+          cd /tmp
+          if /tmp/pelado/bin/python -c "import logolith" 2>/dev/null; then
+            echo "::error::el entorno de control no está limpio: logolith es importable"; exit 1
+          fi
+          cd /tmp/destino
+          salida=$(/tmp/pelado/bin/python -c "
+          from mi_cli.logo import render_logo
+          render_logo()
+          ")
+          echo "$salida"
+          test -n "$salida"
+
+      - name: the Bash logo passes shellcheck and prints without logolith
+        run: |
+          set -eu
+          mkdir -p /tmp/bash-cli
+          cd /tmp/bash-cli
+          /tmp/instalado/bin/logolith eject demo --format bash \
+            --colors '#2563eb,#0f766e' --font smblock \
+            -o logo/logo.sh --resource-out logo/logo.txt --readme-out logo/README.md
+          shellcheck --version
+          shellcheck logo/logo.sh
+          printf '%s\n' '#!/bin/bash' 'set -euo pipefail' \
+            'source "$(dirname "$0")/logo/logo.sh"' 'cd /' 'print_logo' > cli
+          chmod +x cli
+          # `script` provides the terminal that a CI step does not have.
+          env -i PATH=/usr/bin:/bin TERM=xterm-256color \
+            script -qec ./cli /dev/null > printed.txt
+          cat printed.txt
+          while IFS= read -r line; do
+            grep -qF -- "$line" printed.txt
+          done < logo/logo.txt
+          env -i PATH=/usr/bin:/bin TERM=xterm-256color ./cli > redirected.txt
+          test ! -s redirected.txt
+
+      - name: el módulo runtime conserva el logo con solo rich
+        run: |
+          set -eu
+          cd /tmp/destino
+          /tmp/pelado/bin/python -I - <<'PY'
+          import importlib.util
+          import io
+          import sys
+          import warnings
+          from contextlib import redirect_stdout
+
+          sys.path.insert(0, "/tmp/destino")
+          assert importlib.util.find_spec("logolith") is None
+          from mi_cli.logo import render_logo as render_frozen
+          from runtime_cli import logo
+
+          frozen = io.StringIO()
+          with redirect_stdout(frozen):
+              render_frozen()
+          assert frozen.getvalue()
+          with warnings.catch_warnings(record=True) as caught:
+              warnings.simplefilter("always")
+              default = io.StringIO()
+              with redirect_stdout(default):
+                  logo.render_logo()
+              assert default.getvalue() == frozen.getvalue()
+              assert "logolith" not in sys.modules
+              palette = io.StringIO()
+              with redirect_stdout(palette):
+                  logo.render_logo(colors=["#ff0000", "#0000ff"])
+              assert palette.getvalue() == frozen.getvalue()
+              assert "logolith" not in sys.modules
+              assert not caught
+              fallback = io.StringIO()
+              with redirect_stdout(fallback):
+                  logo.render_logo(font="standard")
+              assert fallback.getvalue() == frozen.getvalue()
+              assert len(caught) == 1
+              assert caught[0].category is RuntimeWarning
+              assert "logolith" in str(caught[0].message)
+              assert not logo.runtime_available()
+          PY
+
+      - name: el módulo runtime usa logolith instalado desde el wheel
+        run: |
+          set -eu
+          cd /tmp/destino
+          /tmp/instalado/bin/python -I - <<'PY'
+          import io
+          import sys
+          import warnings
+          from contextlib import redirect_stdout
+          from pathlib import Path
+
+          sys.path.insert(0, "/tmp/destino")
+          import logolith
+          from logolith import runtime
+          from rich.console import Console
+          from runtime_cli import logo
+
+          assert Path(logolith.__file__).is_relative_to("/tmp/instalado")
+          with warnings.catch_warnings(record=True) as caught:
+              warnings.simplefilter("always")
+              assert logo.runtime_available()
+              actual = io.StringIO()
+              with redirect_stdout(actual):
+                  logo.render_logo(font="standard")
+              expected = io.StringIO()
+              with redirect_stdout(expected):
+                  Console().print(
+                      runtime.render(
+                          logo.WORDMARK, font="standard", colors=logo.COLORS,
+                          mode=logo.MODE, seed=logo.SEED,
+                      ),
+                      highlight=False, soft_wrap=False,
+                  )
+              assert actual.getvalue()
+              assert actual.getvalue() == expected.getvalue()
+              assert not caught
+          PY
+
+  sin-terminal:
+    name: sin terminal no pregunta ni se cuelga
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # setuptools-scm deriva la versión de los tags: sin historial
+          # completo saldría un número inventado.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+
+      # `logolith` sin argumentos abre la generación asistida. En un pipe, un
+      # cron o un script no hay nadie para contestar: tiene que imprimir la
+      # ayuda y salir. Si algún día alguien mueve la comprobación de TTY, esto
+      # se cuelga hasta el timeout en vez de fallar de una — por eso el timeout
+      # es corto y explícito.
+      - name: stdin cerrado, salida a archivo, y por pipe
+        timeout-minutes: 2
+        run: |
+          set -eu
+          for caso in "cerrado" "archivo" "pipe"; do
+            case "$caso" in
+              cerrado) salida=$(cd /tmp && logolith < /dev/null 2>&1) ;;
+              archivo) (cd /tmp && logolith < /dev/null > /tmp/salida.txt 2>&1)
+                       salida=$(cat /tmp/salida.txt) ;;
+              pipe)    salida=$(cd /tmp && echo "" | logolith 2>&1) ;;
+            esac
+            case "$salida" in
+              *Usage*) echo "ok: $caso" ;;
+              *) echo "$salida"; echo "::error::sin TTY ($caso) no imprimió la ayuda"; exit 1;;
+            esac
+          done
+
+  instalador:
+    name: install.sh deja el comando usable
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # setuptools-scm deriva la versión de los tags: sin historial
+          # completo saldría un número inventado.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Es la instalación que documenta el README, y la suite sólo comprueba que
+      # el script tenga sintaxis válida. Nada verificaba que corriera.
+      - name: instalar y usar el comando resultante
+        run: |
+          set -eu
+          ./install.sh --venv-path /tmp/venv-ci
+          /tmp/venv-ci/bin/logolith --version
+          cd /tmp && /tmp/venv-ci/bin/logolith fonts > /dev/null
+
+      # El detector es lo que hace que `uninstall.sh` encuentre las
+      # instalaciones que `pipx uninstall` no ve. Si deja de reconocer un
+      # entorno, el desinstalador pasa de largo y no falla: se lleva la
+      # impresión de haber limpiado algo que sigue ahí.
+      - name: el detector ve el entorno recién instalado
+        run: |
+          set -eu
+          salida=$(./install.sh --check --venv-path /tmp/venv-ci)
+          echo "$salida"
+          case "$salida" in
+            *"entorno del repositorio"*) ;;
+            *) echo "::error::--check no reconoció el entorno instalado"; exit 1;;
+          esac
+
+      # `--only repo-venv` acota la acción a este entorno. Sin eso, el
+      # desinstalador limpia todo lo que encuentre —que es lo correcto para
+      # alguien que quiere sacar logolith de su máquina, y lo incorrecto para
+      # un job que sólo quiere deshacer lo que él mismo instaló.
+      - name: uninstall.sh lo borra cuando se lo pide
+        run: |
+          set -eu
+          ./uninstall.sh --venv-path /tmp/venv-ci --only repo-venv --yes
+          test ! -e /tmp/venv-ci/bin/logolith

@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>logolith architecture</title>
+<style>
+:root{
+  --bg:#0f1419; --panel:#16181c; --panel-2:#1d2026; --card:#111418;
+  --text:#f7f9f9; --muted:#8b98a5; --line:#2f3336;
+  --control:#1d9bf0; --identity:#a78bfa; --data:#22c55e; --client:#f59e0b; --risk:#ef4444;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  background-image:radial-gradient(1200px 600px at 78% -8%, rgba(29,155,240,.10), transparent 62%),
+                   radial-gradient(900px 500px at 6% 4%, rgba(167,139,250,.07), transparent 60%);
+  color:var(--text);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1480px;margin:0 auto;padding:32px 24px 64px}
+code,kbd,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.86em;color:#cfe8fb;background:rgba(29,155,240,.09);border:1px solid rgba(29,155,240,.16);border-radius:5px;padding:1px 5px}
+a{color:#7dd3fc}
+
+.hero{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel),var(--card));border-radius:18px;padding:28px 30px;box-shadow:0 20px 50px -30px rgba(0,0,0,.9)}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.hero h1{margin:10px 0 6px;font-size:clamp(26px,3.4vw,40px);letter-spacing:-.025em;line-height:1.15}
+.hero .lead{margin:0;color:#c8d2dc;max-width:78ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-size:12.5px;border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:5px 12px;color:var(--muted)}
+.chip b{color:var(--text);font-weight:600}
+.mapnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);align-items:center}
+.mapnav .t{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-right:2px}
+.mapnav a{font-size:13px;text-decoration:none;border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:4px 11px;color:#c8d2dc}
+.mapnav a:hover{border-color:#4a5560}
+.mapnav a[aria-current="page"]{border-color:var(--control);color:#cfe8fb;background:rgba(29,155,240,.12)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:22px;margin-top:22px;align-items:start}
+.card{border:1px solid var(--line);background:var(--card);border-radius:16px}
+.graph-col{min-width:0}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.toolbar .tlabel{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);align-self:center;margin-right:4px;font-weight:600}
+button{font:inherit;font-size:13.5px;color:#c8d2dc;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:6px 12px;cursor:pointer;transition:.15s}
+button:hover{border-color:#4a5560;color:var(--text)}
+button:focus-visible{outline:2px solid var(--control);outline-offset:2px}
+button[aria-pressed="true"]{background:rgba(29,155,240,.15);border-color:var(--control);color:#cfe8fb}
+button.ghost{background:transparent}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.lg{display:flex;align-items:center;gap:7px}
+.dot{width:9px;height:9px;border-radius:3px;border:1.5px solid;flex:none}
+.dot.client{border-color:var(--client);background:#241b0e}
+.dot.control{border-color:var(--control);background:#0e1b28}
+.dot.policy{border-color:var(--identity);background:#1a1430}
+.dot.identity{border-color:var(--identity);background:#1a1430}
+.dot.proto{border-color:var(--risk);background:#2a1215}
+.dot.risk{border-color:var(--risk);background:#2a1215}
+.dot.data{border-color:var(--data);background:#0f1c12}
+.lg b{color:#c8d2dc;font-weight:600}
+.legend .hint{margin-left:auto;font-style:italic}
+
+.diagram{overflow-x:auto;padding:14px 10px}
+.diagram svg{width:100%!important;height:auto;display:block;margin:0 auto}
+.diagram svg .node{cursor:pointer}
+.diagram svg .node:focus{outline:none}
+.diagram svg .edgeLabel,.diagram svg .edgeLabel p,.diagram svg .edgeLabel span{color:#9aa8b5}
+
+.diagram.focus svg .node,
+.diagram.focus svg .flowchart-link,
+.diagram.focus svg .edgeLabel,
+.diagram.focus svg .cluster{opacity:.12;transition:opacity .18s}
+.diagram.focus svg .node.hl,
+.diagram.focus svg .flowchart-link.hl,
+.diagram.focus svg .edgeLabel.hl{opacity:1}
+.diagram.focus svg .node.sel .label{filter:drop-shadow(0 0 7px rgba(125,211,252,.55))}
+.diagram svg .flowchart-link.hl{stroke-width:2.4px;stroke:#93c5fd!important}
+.diagram svg .node.sel>rect,.diagram svg .node.sel>polygon,.diagram svg .node.sel>path{stroke-width:3px}
+
+.stepbar{display:none;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);background:var(--panel)}
+.stepbar.on{display:flex}
+.stepbar .txt{flex:1;min-width:0;font-size:14px;color:#c8d2dc}
+.stepbar .count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.panel{position:sticky;top:20px;padding:20px;max-height:calc(100vh - 40px);overflow-y:auto}
+.panel h2{margin:0 0 4px;font-size:19px;letter-spacing:-.02em}
+.panel .kicker{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.panel .badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;border-radius:999px;padding:3px 10px;border:1px solid;margin-bottom:12px}
+.badge.client{border-color:rgba(245,158,11,.45);color:#fde68a;background:rgba(245,158,11,.08)}
+.badge.control{border-color:rgba(29,155,240,.45);color:#cfe8fb;background:rgba(29,155,240,.08)}
+.badge.policy,.badge.identity{border-color:rgba(167,139,250,.45);color:#ddd6fe;background:rgba(167,139,250,.08)}
+.badge.proto,.badge.risk{border-color:rgba(239,68,68,.45);color:#fecaca;background:rgba(239,68,68,.08)}
+.badge.data{border-color:rgba(34,197,94,.45);color:#bbf7d0;background:rgba(34,197,94,.08)}
+.panel p{margin:0 0 12px;font-size:14.5px;color:#c8d2dc}
+.field{margin:14px 0 0;padding-top:12px;border-top:1px dashed var(--line)}
+.field .k{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:5px}
+.field .v{font-size:14px;color:#c8d2dc}
+.refs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.refs li{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:#9fd0f0;word-break:break-all}
+.warn{margin-top:14px;border-left:3px solid var(--risk);background:rgba(239,68,68,.07);padding:10px 12px;border-radius:0 8px 8px 0;font-size:13.5px;color:#f3d3d3}
+.warn .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#fca5a5;font-weight:700;margin-bottom:3px}
+.panel ul.help{margin:10px 0 0;padding-left:18px;font-size:13.5px;color:var(--muted)}
+.panel ul.help li{margin-bottom:5px}
+kbd{background:var(--panel-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;font-size:11.5px;color:#c8d2dc}
+
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:22px}
+.note{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px 18px;border-left:3px solid var(--muted)}
+.note.risk,.note.proto{border-left-color:var(--risk)}
+.note.data{border-left-color:var(--data)}
+.note.control{border-left-color:var(--control)}
+.note.policy,.note.identity{border-left-color:var(--identity)}
+.note.client{border-left-color:var(--client)}
+.note h3{margin:0 0 6px;font-size:15px;letter-spacing:-.01em}
+.note p{margin:0;font-size:13.8px;color:#b9c4ce}
+
+footer{margin-top:28px;border-top:1px solid var(--line);padding-top:18px;font-size:13px;color:var(--muted)}
+footer p{margin:0 0 8px}
+details{margin-top:12px}
+summary{cursor:pointer;color:#c8d2dc;font-size:13.5px}
+pre.src{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:12px;color:#b9c4ce;line-height:1.5}
+
+@media (max-width:1120px){
+  .stage{grid-template-columns:1fr}
+  .panel{position:static;max-height:none;order:-1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* El piso de ancho evita que un diagrama ancho se comprima; acotarlo al ancho
+   natural evita el defecto opuesto, que un diagrama chico se estire y quede
+   con nodos enormes. */
+.diagram svg{min-width:1080px;max-width:1757px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">logolith · interactive map</div>
+  <h1>logolith architecture</h1>
+  <p class="lead">The CLI separates art creation, palette selection and coloring from export. Pick a flow to isolate how a person or an automation works.</p>
+  <div class="chips">
+    <span class="chip"><b>2</b> ways to use it</span>
+    <span class="chip"><b>6</b> domain modules</span>
+    <span class="chip"><b>5</b> output artifacts</span>
+  </div>
+</header>
+
+<section class="stage">
+  <div class="graph-col card">
+    <div class="toolbar" role="group" aria-label="Predefined flows">
+      <span class="tlabel">Flows</span>
+      <button class="flow-btn" data-flow="asistido" aria-pressed="false">Guided generation</button>
+      <button class="flow-btn" data-flow="automatizado" aria-pressed="false">Automated selection</button>
+      <button class="flow-btn" data-flow="exportacion" aria-pressed="false">Direct export</button>
+      <button class="flow-btn" data-flow="bash" aria-pressed="false">Bash export</button>
+      <button id="resetBtn" class="ghost">Show all</button>
+    </div>
+
+    <div class="legend">
+      <span class="lg"><i class="dot client"></i><b>Boundary</b> — people, agents and target project</span>
+      <span class="lg"><i class="dot control"></i><b>Orchestration</b> — CLI and modules that coordinate the flow</span>
+      <span class="lg"><i class="dot policy"></i><b>Decisions</b> — art, palettes and coloring rules</span>
+      <span class="lg"><i class="dot data"></i><b>Artifacts</b> — manifests and resources that are versioned</span>
+      <span class="hint">Each edge represents a call or an artifact that passes from one stage to another.</span>
+    </div>
+
+    <div class="diagram" id="diagram">
+<svg id="my-svg" width="100%" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="flowchart" style="max-width: 1756.82px; background-color: transparent;" viewBox="-14 -6 1756.8203 1239.9165" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#my-svg{font-size:15px;fill:#f7f9f9;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#my-svg .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#my-svg .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#my-svg .error-icon{fill:hsl(220.5882352941, 100%, 98.3333333333%);}#my-svg .error-text{fill:rgb(8.5000000002, 5.7500000001, 0);stroke:rgb(8.5000000002, 5.7500000001, 0);}#my-svg .edge-thickness-normal{stroke-width:1px;}#my-svg .edge-thickness-thick{stroke-width:3.5px;}#my-svg .edge-pattern-solid{stroke-dasharray:0;}#my-svg .edge-thickness-invisible{stroke-width:0;fill:none;}#my-svg .edge-pattern-dashed{stroke-dasharray:3;}#my-svg .edge-pattern-dotted{stroke-dasharray:2;}#my-svg .marker{fill:#5b6774;stroke:#5b6774;}#my-svg .marker.cross{stroke:#5b6774;}#my-svg svg{font-size:15px;}#my-svg p{margin:0;}#my-svg .label{color:#333;}#my-svg .cluster-label text{fill:#9aa8b5;}#my-svg .cluster-label span{color:#9aa8b5;}#my-svg .cluster-label span p{background-color:transparent;}#my-svg .label text,#my-svg span{fill:#333;color:#333;}#my-svg .node rect,#my-svg .node circle,#my-svg .node ellipse,#my-svg .node polygon,#my-svg .node path{fill:#fff4dd;stroke:hsl(40.5882352941, 60%, 83.3333333333%);stroke-width:1px;}#my-svg .rough-node .label text,#my-svg .node .label text,#my-svg .image-shape .label,#my-svg .icon-shape .label{text-anchor:middle;}#my-svg .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#my-svg .rough-node .label,#my-svg .node .label,#my-svg .image-shape .label,#my-svg .icon-shape .label{text-align:center;}#my-svg .node.clickable{cursor:pointer;}#my-svg .root .anchor path{fill:#5b6774!important;stroke-width:0;stroke:#5b6774;}#my-svg .arrowheadPath{fill:#0b0b0b;}#my-svg .edgePath .path{stroke:#5b6774;stroke-width:2.0px;}#my-svg .flowchart-link{stroke:#5b6774;fill:none;}#my-svg .edgeLabel{background-color:#16181c;text-align:center;}#my-svg .edgeLabel p{background-color:#16181c;}#my-svg .edgeLabel rect{opacity:0.5;background-color:#16181c;fill:#16181c;}#my-svg .labelBkg{background-color:rgba(22, 24, 28, 0.5);}#my-svg .cluster rect{fill:transparent;stroke:#39404a;stroke-width:1px;}#my-svg .cluster text{fill:#9aa8b5;}#my-svg .cluster span{color:#9aa8b5;}#my-svg div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-size:12px;background:hsl(220.5882352941, 100%, 98.3333333333%);border:1px solid hsl(220.5882352941, 60%, 88.3333333333%);border-radius:2px;pointer-events:none;z-index:100;}#my-svg .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#f7f9f9;}#my-svg rect.text{fill:none;stroke-width:0;}#my-svg .icon-shape,#my-svg .image-shape{background-color:#16181c;text-align:center;}#my-svg .icon-shape p,#my-svg .image-shape p{background-color:#16181c;padding:2px;}#my-svg .icon-shape rect,#my-svg .image-shape rect{opacity:0.5;background-color:#16181c;fill:#16181c;}#my-svg .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#my-svg .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#my-svg :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}#my-svg .client&gt;*{fill:#241b0e!important;stroke:#f59e0b!important;color:#fde68a!important;}#my-svg .client span{fill:#241b0e!important;stroke:#f59e0b!important;color:#fde68a!important;}#my-svg .client tspan{fill:#fde68a!important;}#my-svg .control&gt;*{fill:#0e1b28!important;stroke:#1d9bf0!important;color:#cfe8fb!important;}#my-svg .control span{fill:#0e1b28!important;stroke:#1d9bf0!important;color:#cfe8fb!important;}#my-svg .control tspan{fill:#cfe8fb!important;}#my-svg .policy&gt;*{fill:#1a1430!important;stroke:#a78bfa!important;color:#ddd6fe!important;}#my-svg .policy span{fill:#1a1430!important;stroke:#a78bfa!important;color:#ddd6fe!important;}#my-svg .policy tspan{fill:#ddd6fe!important;}#my-svg .data&gt;*{fill:#0f1c12!important;stroke:#22c55e!important;color:#bbf7d0!important;}#my-svg .data span{fill:#0f1c12!important;stroke:#22c55e!important;color:#bbf7d0!important;}#my-svg .data tspan{fill:#bbf7d0!important;}</style><g><marker id="my-svg_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="my-svg_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="my-svg_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="my-svg_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="my-svg_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker><marker id="my-svg_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker><g class="root"><g class="clusters"><g class="cluster" id="OUTPUT" data-look="classic"><rect style="" x="1101.1015625" y="513.203125" width="619.71875" height="472.2134475708008"/><g class="cluster-label" transform="translate(1344.8594, 513.2031)"><foreignObject width="132.2031" height="22.5"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Versioned output</p></span></div></foreignObject></g></g><g class="cluster" id="DOMAIN" data-look="classic"><rect style="" x="8" y="772.8153991699219" width="1073.1015625" height="445.1011734008789"/><g class="cluster-label" transform="translate(510.5195, 772.8154)"><foreignObject width="68.0625" height="22.5"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Domain</p></span></div></foreignObject></g></g><g class="cluster" id="ENTRY" data-look="classic"><rect style="" x="37.4296875" y="210.703125" width="1021.4453125" height="512.1122741699219"/><g class="cluster-label" transform="translate(521.7148, 210.7031)"><foreignObject width="52.8750" height="22.5"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Input</p></span></div></foreignObject></g></g></g><g class="edgePaths"><path d="M113.695,160.703L113.695,164.87C113.695,169.036,113.695,177.37,113.695,185.703C113.695,194.036,113.695,202.37,164.689,212.84C215.682,223.31,317.669,235.918,368.662,242.221L419.655,248.525" id="L_PERSON_CLI_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_PERSON_CLI_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M972.039,56.703L972.039,60.87C972.039,65.036,972.039,73.37,972.039,81.995C972.039,90.62,972.039,99.536,972.039,103.995L972.039,108.453" id="L_AGENT_ADAPTER_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_AGENT_ADAPTER_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M972.039,154.953L972.039,160.078C972.039,165.203,972.039,175.453,972.039,184.745C972.039,194.036,972.039,202.37,902.704,213.159C833.369,223.949,694.699,237.194,625.364,243.817L556.029,250.439" id="L_ADAPTER_CLI_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_ADAPTER_CLI_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M423.625,269.146L393.732,274.822C363.839,280.498,304.052,291.851,274.159,301.027C244.266,310.203,244.266,317.203,244.266,320.703L244.266,324.203" id="L_CLI_WIZARD_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_CLI_WIZARD_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M459.791,278.203L454.292,282.37C448.793,286.536,437.795,294.87,432.296,306.745C426.797,318.62,426.797,334.036,426.797,349.453C426.797,364.87,426.797,380.286,427.557,391.51C428.317,402.733,429.837,409.763,430.597,413.278L431.357,416.793" id="L_CLI_SHEET_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_CLI_SHEET_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M552.047,263.216L620.379,269.88C688.711,276.545,825.375,289.874,893.707,304.247C962.039,318.62,962.039,334.036,962.039,349.453C962.039,364.87,962.039,380.286,962.039,395.703C962.039,411.12,962.039,426.536,962.039,441.953C962.039,457.37,962.039,472.786,962.039,484.661C962.039,496.536,962.039,504.87,962.039,518.796C962.039,532.722,962.039,552.241,962.039,571.759C962.039,591.278,962.039,610.797,962.039,624.056C962.039,637.315,962.039,644.315,962.039,647.815L962.039,651.315" id="L_CLI_EJECT_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_CLI_EJECT_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M242.026,370.703L241.587,374.87C241.147,379.036,240.269,387.37,239.83,399.245C239.391,411.12,239.391,426.536,239.391,441.953C239.391,457.37,239.391,472.786,239.391,484.661C239.391,496.536,239.391,504.87,239.391,518.796C239.391,532.722,239.391,552.241,239.391,571.759C239.391,591.278,239.391,610.797,239.391,628.264C239.391,645.732,239.391,661.149,239.391,676.565C239.391,691.982,239.391,707.399,239.391,719.274C239.391,731.149,239.391,739.482,239.391,747.815C239.391,756.149,239.391,764.482,239.391,776.357C239.391,788.232,239.391,803.649,239.391,819.065C239.391,834.482,239.391,849.899,239.391,867.615C239.391,885.332,239.391,905.349,239.391,925.366C239.391,945.383,239.391,965.4,239.391,981.45C239.391,997.5,239.391,1009.583,239.391,1025.208C239.391,1040.833,239.391,1060,239.391,1077.292C239.391,1094.583,239.391,1110,241.731,1121.316C244.07,1132.631,248.75,1139.846,251.09,1143.453L253.43,1147.061" id="L_WIZARD_ART_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_WIZARD_ART_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M184.274,370.703L172.511,374.87C160.748,379.036,137.221,387.37,125.458,399.245C113.695,411.12,113.695,426.536,113.695,441.953C113.695,457.37,113.695,472.786,113.695,484.661C113.695,496.536,113.695,504.87,113.695,518.796C113.695,532.722,113.695,552.241,113.695,571.759C113.695,591.278,113.695,610.797,113.695,628.264C113.695,645.732,113.695,661.149,113.695,676.565C113.695,691.982,113.695,707.399,113.695,719.274C113.695,731.149,113.695,739.482,113.695,747.815C113.695,756.149,113.695,764.482,114.455,772.164C115.215,779.846,116.735,786.876,117.495,790.391L118.255,793.906" id="L_WIZARD_PALETTE_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_WIZARD_PALETTE_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M278.783,370.703L285.551,374.87C292.319,379.036,305.855,387.37,312.623,399.245C319.391,411.12,319.391,426.536,319.391,441.953C319.391,457.37,319.391,472.786,319.391,484.661C319.391,496.536,319.391,504.87,319.391,518.796C319.391,532.722,319.391,552.241,319.391,571.759C319.391,591.278,319.391,610.797,319.391,628.264C319.391,645.732,319.391,661.149,319.391,676.565C319.391,691.982,319.391,707.399,319.391,719.274C319.391,731.149,319.391,739.482,319.391,747.815C319.391,756.149,319.391,764.482,319.391,776.357C319.391,788.232,319.391,803.649,319.391,819.065C319.391,834.482,319.391,849.899,319.391,867.615C319.391,885.332,319.391,905.349,319.391,925.366C319.391,945.383,319.391,965.4,319.391,981.45C319.391,997.5,319.391,1009.583,319.391,1025.208C319.391,1040.833,319.391,1060,319.391,1077.292C319.391,1094.583,319.391,1110,360.366,1123.349C401.341,1136.698,483.291,1147.98,524.266,1153.621L565.24,1159.262" id="L_WIZARD_COLOR_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_WIZARD_COLOR_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M326.797,359.688L375.199,365.691C423.602,371.693,520.406,383.698,568.809,397.409C617.211,411.12,617.211,426.536,617.211,441.953C617.211,457.37,617.211,472.786,617.211,484.661C617.211,496.536,617.211,504.87,617.211,518.796C617.211,532.722,617.211,552.241,617.211,571.759C617.211,591.278,617.211,610.797,617.211,628.264C617.211,645.732,617.211,661.149,617.211,676.565C617.211,691.982,617.211,707.399,617.211,719.274C617.211,731.149,617.211,739.482,617.211,747.815C617.211,756.149,617.211,764.482,626.34,772.553C635.468,780.624,653.726,788.433,662.855,792.338L671.983,796.242" id="L_WIZARD_SCAFFOLD_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_WIZARD_SCAFFOLD_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M326.797,361.695L365.009,367.363C403.221,373.031,479.646,384.367,507.734,393.961C535.823,403.554,515.575,411.406,505.451,415.331L495.328,419.257" id="L_WIZARD_SHEET_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_WIZARD_SHEET_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M364.516,460.797L346.995,465.365C329.474,469.932,294.432,479.068,276.911,487.802C259.391,496.536,259.391,504.87,259.391,518.796C259.391,532.722,259.391,552.241,259.391,571.759C259.391,591.278,259.391,610.797,259.391,628.264C259.391,645.732,259.391,661.149,259.391,676.565C259.391,691.982,259.391,707.399,259.391,719.274C259.391,731.149,259.391,739.482,259.391,747.815C259.391,756.149,259.391,764.482,259.391,776.357C259.391,788.232,259.391,803.649,259.391,819.065C259.391,834.482,259.391,849.899,259.391,867.615C259.391,885.332,259.391,905.349,259.391,925.366C259.391,945.383,259.391,965.4,259.391,981.45C259.391,997.5,259.391,1009.583,259.391,1025.208C259.391,1040.833,259.391,1060,259.391,1077.292C259.391,1094.583,259.391,1110,260.151,1121.223C260.911,1132.447,262.431,1139.477,263.191,1142.992L263.951,1146.507" id="L_SHEET_ART_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_SHEET_ART_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M364.516,454.556L332.354,460.164C300.191,465.772,235.867,476.987,203.705,486.762C171.543,496.536,171.543,504.87,171.543,518.796C171.543,532.722,171.543,552.241,171.543,571.759C171.543,591.278,171.543,610.797,171.543,628.264C171.543,645.732,171.543,661.149,171.543,676.565C171.543,691.982,171.543,707.399,171.543,719.274C171.543,731.149,171.543,739.482,171.543,747.815C171.543,756.149,171.543,764.482,167.712,772.352C163.88,780.222,156.218,787.629,152.387,791.332L148.555,795.035" id="L_SHEET_PALETTE_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_SHEET_PALETTE_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M436.797,463.203L436.797,467.37C436.797,471.536,436.797,479.87,436.797,488.203C436.797,496.536,436.797,504.87,436.797,518.796C436.797,532.722,436.797,552.241,436.797,571.759C436.797,591.278,436.797,610.797,436.797,628.264C436.797,645.732,436.797,661.149,436.797,676.565C436.797,691.982,436.797,707.399,436.797,719.274C436.797,731.149,436.797,739.482,436.797,747.815C436.797,756.149,436.797,764.482,436.797,776.357C436.797,788.232,436.797,803.649,436.797,819.065C436.797,834.482,436.797,849.899,436.797,867.615C436.797,885.332,436.797,905.349,436.797,925.366C436.797,945.383,436.797,965.4,436.797,981.45C436.797,997.5,436.797,1009.583,436.797,1025.208C436.797,1040.833,436.797,1060,436.797,1077.292C436.797,1094.583,436.797,1110,458.212,1122.24C479.628,1134.481,522.459,1143.545,543.874,1148.077L565.29,1152.609" id="L_SHEET_COLOR_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_SHEET_COLOR_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M509.078,448.084L587.905,454.771C666.732,461.457,824.385,474.83,903.212,485.683C982.039,496.536,982.039,504.87,1043.938,517.487C1105.838,530.104,1229.636,547.005,1291.536,555.455L1353.435,563.906" id="L_SHEET_MANIFEST_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_SHEET_MANIFEST_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M1410.961,605.315L1410.961,609.482C1410.961,613.649,1410.961,621.982,1347.943,632.641C1284.925,643.3,1158.89,656.285,1095.872,662.777L1032.854,669.27" id="L_MANIFEST_EJECT_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_MANIFEST_EJECT_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M895.203,681.094L792.568,688.047C689.932,695.001,484.661,708.908,382.026,720.028C279.391,731.149,279.391,739.482,279.391,747.815C279.391,756.149,279.391,764.482,279.391,776.357C279.391,788.232,279.391,803.649,279.391,819.065C279.391,834.482,279.391,849.899,279.391,867.615C279.391,885.332,279.391,905.349,279.391,925.366C279.391,945.383,279.391,965.4,279.391,981.45C279.391,997.5,279.391,1009.583,279.391,1025.208C279.391,1040.833,279.391,1060,279.391,1077.292C279.391,1094.583,279.391,1110,278.631,1121.223C277.871,1132.447,276.351,1139.477,275.591,1142.992L274.831,1146.507" id="L_EJECT_ART_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_EJECT_ART_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M895.203,696.933L881.048,701.247C866.893,705.561,838.583,714.188,824.428,722.668C810.273,731.149,810.273,739.482,810.273,747.815C810.273,756.149,810.273,764.482,803.208,772.497C796.142,780.511,782.01,788.207,774.944,792.055L767.878,795.902" id="L_EJECT_SCAFFOLD_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_EJECT_SCAFFOLD_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M711.56,840.315L708.857,844.482C706.155,848.649,700.749,856.982,698.046,871.157C695.344,885.332,695.344,905.349,695.344,925.366C695.344,945.383,695.344,965.4,695.344,981.45C695.344,997.5,695.344,1009.583,695.344,1025.208C695.344,1040.833,695.344,1060,695.344,1077.292C695.344,1094.583,695.344,1110,692.176,1121.371C689.009,1132.741,682.674,1140.066,679.506,1143.729L676.339,1147.391" id="L_SCAFFOLD_COLOR_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_SCAFFOLD_COLOR_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M957.444,697.815L956.544,701.982C955.643,706.149,953.841,714.482,952.94,722.815C952.039,731.149,952.039,739.482,952.039,747.815C952.039,756.149,952.039,764.482,952.039,772.149C952.039,779.815,952.039,786.815,952.039,790.315L952.039,793.815" id="L_EJECT_BASHGEN_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_EJECT_BASHGEN_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M966.634,697.815L967.535,701.982C968.435,706.149,970.237,714.482,1005.889,722.815C1041.542,731.149,1111.044,739.482,1145.796,747.815C1180.547,756.149,1180.547,764.482,1180.547,776.357C1180.547,788.232,1180.547,803.649,1180.547,819.065C1180.547,834.482,1180.547,849.899,1180.547,861.48C1180.547,873.061,1180.547,880.807,1180.547,884.68L1180.547,888.553" id="L_EJECT_LOGO_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_EJECT_LOGO_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M871.332,840.315L855.507,844.482C839.682,848.649,808.033,856.982,792.208,871.157C776.383,885.332,776.383,905.349,776.383,925.366C776.383,945.383,776.383,965.4,776.383,981.45C776.383,997.5,776.383,1009.583,776.383,1025.208C776.383,1040.833,776.383,1060,776.383,1077.292C776.383,1094.583,776.383,1110,766.101,1121.637C755.819,1133.274,735.256,1141.131,724.974,1145.06L714.693,1148.989" id="L_BASHGEN_COLOR_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_BASHGEN_COLOR_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M967.905,840.315L971.016,844.482C974.127,848.649,980.348,856.982,1056.925,870.122C1133.502,883.262,1280.434,901.209,1353.9,910.182L1427.365,919.156" id="L_BASHGEN_SCRIPT_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_BASHGEN_SCRIPT_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M977.094,840.315L982.007,844.482C986.919,848.649,996.745,856.982,1094.08,870.08C1191.415,883.179,1376.26,901.042,1468.682,909.974L1561.104,918.906" id="L_BASHGEN_GUIDE_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_BASHGEN_GUIDE_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M1330.664,960.088L1330.664,964.309C1330.664,968.531,1330.664,976.974,1203.232,987.237C1075.799,997.5,820.935,1009.583,693.503,1021C566.07,1032.417,566.07,1043.167,566.07,1048.542L566.07,1053.917" id="L_MODULE_RUNTIME_0" class="edge-thickness-normal edge-pattern-dotted edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_MODULE_RUNTIME_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M466.797,1096.383L438.896,1101.222C410.995,1106.061,355.193,1115.739,324.952,1124.185C294.711,1132.631,290.031,1139.846,287.691,1143.453L285.351,1147.061" id="L_RUNTIME_ART_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_RUNTIME_ART_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M665.344,1093.644L701.657,1098.939C737.97,1104.235,810.596,1114.826,823.94,1124.783C837.283,1134.74,791.344,1144.064,768.374,1148.726L745.404,1153.388" id="L_RUNTIME_COLOR_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_RUNTIME_COLOR_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M757.983,840.315L764.383,844.482C770.783,848.649,783.583,856.982,845.111,869.766C906.638,882.55,1016.894,899.785,1072.022,908.402L1127.15,917.019" id="L_SCAFFOLD_LOGO_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_SCAFFOLD_LOGO_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M788.694,840.315L801.115,844.482C813.537,848.649,838.38,856.982,917.935,869.773C997.49,882.564,1131.757,899.813,1198.891,908.438L1266.025,917.062" id="L_SCAFFOLD_MODULE_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_SCAFFOLD_MODULE_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/><path d="M812.977,832.52L848.576,837.986C884.174,843.452,955.372,854.384,1080.061,868.746C1204.749,883.107,1382.927,900.899,1472.016,909.795L1561.106,918.691" id="L_SCAFFOLD_GUIDE_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_SCAFFOLD_GUIDE_0" marker-end="url(#my-svg_flowchart-v2-pointEnd)"/></g><g class="edgeLabels"><g class="edgeLabel"><g class="label" data-id="L_PERSON_CLI_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_AGENT_ADAPTER_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_ADAPTER_CLI_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_CLI_WIZARD_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_CLI_SHEET_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_CLI_EJECT_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_WIZARD_ART_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_WIZARD_PALETTE_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_WIZARD_COLOR_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_WIZARD_SCAFFOLD_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_WIZARD_SHEET_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_SHEET_ART_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_SHEET_PALETTE_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_SHEET_COLOR_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_SHEET_MANIFEST_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_MANIFEST_EJECT_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_EJECT_ART_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_EJECT_SCAFFOLD_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_SCAFFOLD_COLOR_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_EJECT_BASHGEN_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_EJECT_LOGO_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_BASHGEN_COLOR_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_BASHGEN_SCRIPT_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_BASHGEN_GUIDE_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(566.0703125, 1021.6665725708008)"><g class="label" data-id="L_MODULE_RUNTIME_0" transform="translate(-36.5938, -11.2500)"><foreignObject width="73.1875" height="22.5"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"><p>optional</p></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_RUNTIME_ART_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_RUNTIME_COLOR_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_SCAFFOLD_LOGO_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_SCAFFOLD_MODULE_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_SCAFFOLD_GUIDE_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g></g><g class="nodes"><g class="node default client" id="flowchart-PERSON-0" transform="translate(113.6953125, 133.703125)"><circle class="basic label-container" style="fill:#241b0e !important;stroke:#f59e0b !important" r="27" cx="0" cy="0"/><g class="label" style="color:#fde68a !important" transform="translate(-31.0000, -11.2500)"><rect/><foreignObject width="62.0000" height="22.5"><div style="color: rgb(253, 230, 138) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#fde68a !important" class="nodeLabel"><p>Person</p></span></div></foreignObject></g></g><g class="node default client" id="flowchart-AGENT-1" transform="translate(972.0390625, 32.3515625)"><circle class="basic label-container" style="fill:#241b0e !important;stroke:#f59e0b !important" r="24.3515625" cx="0" cy="0"/><g class="label" style="color:#fde68a !important" transform="translate(-28.3516, -11.2500)"><rect/><foreignObject width="56.7031" height="22.5"><div style="color: rgb(253, 230, 138) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#fde68a !important" class="nodeLabel"><p>Agent</p></span></div></foreignObject></g></g><g class="node default client" id="flowchart-ADAPTER-2" transform="translate(972.0390625, 133.703125)"><rect class="basic label-container" style="fill:#241b0e !important;stroke:#f59e0b !important" x="-67.828125" y="-21.25" width="135.65625" height="42.5"/><g class="label" style="color:#fde68a !important" transform="translate(-56.8281, -11.2500)"><rect/><foreignObject width="113.6563" height="22.5"><div style="color: rgb(253, 230, 138) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#fde68a !important" class="nodeLabel"><p>Agent adapter</p></span></div></foreignObject></g></g><g class="node default control" id="flowchart-CLI-3" transform="translate(487.8359375, 256.953125)"><rect class="basic label-container" style="fill:#0e1b28 !important;stroke:#1d9bf0 !important" x="-64.2109375" y="-21.25" width="128.421875" height="42.5"/><g class="label" style="color:#cfe8fb !important" transform="translate(-53.2109, -11.2500)"><rect/><foreignObject width="106.4219" height="22.5"><div style="color: rgb(207, 232, 251) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#cfe8fb !important" class="nodeLabel"><p>cli.py · Typer</p></span></div></foreignObject></g></g><g class="node default control" id="flowchart-WIZARD-4" transform="translate(244.265625, 349.453125)"><rect class="basic label-container" style="fill:#0e1b28 !important;stroke:#1d9bf0 !important" x="-82.53125" y="-21.25" width="165.0625" height="42.5"/><g class="label" style="color:#cfe8fb !important" transform="translate(-71.5313, -11.2500)"><rect/><foreignObject width="143.0625" height="22.5"><div style="color: rgb(207, 232, 251) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#cfe8fb !important" class="nodeLabel"><p>wizard.py · wizard</p></span></div></foreignObject></g></g><g class="node default control" id="flowchart-SHEET-5" transform="translate(436.796875, 441.953125)"><rect class="basic label-container" style="fill:#0e1b28 !important;stroke:#1d9bf0 !important" x="-72.28125" y="-21.25" width="144.5625" height="42.5"/><g class="label" style="color:#cfe8fb !important" transform="translate(-61.2813, -11.2500)"><rect/><foreignObject width="122.5625" height="22.5"><div style="color: rgb(207, 232, 251) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#cfe8fb !important" class="nodeLabel"><p>sheet · variants</p></span></div></foreignObject></g></g><g class="node default control" id="flowchart-EJECT-6" transform="translate(962.0390625, 676.5653991699219)"><rect class="basic label-container" style="fill:#0e1b28 !important;stroke:#1d9bf0 !important" x="-66.8359375" y="-21.25" width="133.671875" height="42.5"/><g class="label" style="color:#cfe8fb !important" transform="translate(-55.8359, -11.2500)"><rect/><foreignObject width="111.6719" height="22.5"><div style="color: rgb(207, 232, 251) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#cfe8fb !important" class="nodeLabel"><p>eject · export</p></span></div></foreignObject></g></g><g class="node default policy" id="flowchart-ART-7" transform="translate(269.390625, 1171.6665725708008)"><rect class="basic label-container" style="fill:#1a1430 !important;stroke:#a78bfa !important" x="-65.6875" y="-21.25" width="131.375" height="42.5"/><g class="label" style="color:#ddd6fe !important" transform="translate(-54.6875, -11.2500)"><rect/><foreignObject width="109.3750" height="22.5"><div style="color: rgb(221, 214, 254) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#ddd6fe !important" class="nodeLabel"><p>art.py · figlet</p></span></div></foreignObject></g></g><g class="node default policy" id="flowchart-PALETTE-8" transform="translate(123.6953125, 819.0653991699219)"><rect class="basic label-container" style="fill:#1a1430 !important;stroke:#a78bfa !important" x="-85.6953125" y="-21.25" width="171.390625" height="42.5"/><g class="label" style="color:#ddd6fe !important" transform="translate(-74.6953, -11.2500)"><rect/><foreignObject width="149.3906" height="22.5"><div style="color: rgb(221, 214, 254) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#ddd6fe !important" class="nodeLabel"><p>palettes.py · ramps</p></span></div></foreignObject></g></g><g class="node default policy" id="flowchart-COLOR-9" transform="translate(655.34375, 1171.6665725708008)"><rect class="basic label-container" style="fill:#1a1430 !important;stroke:#a78bfa !important" x="-86.140625" y="-21.25" width="172.28125" height="42.5"/><g class="label" style="color:#ddd6fe !important" transform="translate(-75.1406, -11.2500)"><rect/><foreignObject width="150.2813" height="22.5"><div style="color: rgb(221, 214, 254) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#ddd6fe !important" class="nodeLabel"><p>colorize.py · modes</p></span></div></foreignObject></g></g><g class="node default control" id="flowchart-SCAFFOLD-10" transform="translate(725.34375, 819.0653991699219)"><rect class="basic label-container" style="fill:#0e1b28 !important;stroke:#1d9bf0 !important" x="-87.6328125" y="-21.25" width="175.265625" height="42.5"/><g class="label" style="color:#cfe8fb !important" transform="translate(-76.6328, -11.2500)"><rect/><foreignObject width="153.2656" height="22.5"><div style="color: rgb(207, 232, 251) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#cfe8fb !important" class="nodeLabel"><p>scaffold.py · Python</p></span></div></foreignObject></g></g><g class="node default control" id="flowchart-BASHGEN-11" transform="translate(952.0390625, 819.0653991699219)"><rect class="basic label-container" style="fill:#0e1b28 !important;stroke:#1d9bf0 !important" x="-99.0625" y="-21.25" width="198.125" height="42.5"/><g class="label" style="color:#cfe8fb !important" transform="translate(-88.0625, -11.2500)"><rect/><foreignObject width="176.1250" height="22.5"><div style="color: rgb(207, 232, 251) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#cfe8fb !important" class="nodeLabel"><p>bash_scaffold.py · Bash</p></span></div></foreignObject></g></g><g class="node default control" id="flowchart-RUNTIME-12" transform="translate(566.0703125, 1079.1665725708008)"><rect class="basic label-container" style="fill:#0e1b28 !important;stroke:#1d9bf0 !important" x="-99.2734375" y="-21.25" width="198.546875" height="42.5"/><g class="label" style="color:#cfe8fb !important" transform="translate(-88.2734, -11.2500)"><rect/><foreignObject width="176.5469" height="22.5"><div style="color: rgb(207, 232, 251) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#cfe8fb !important" class="nodeLabel"><p>runtime.py · render API</p></span></div></foreignObject></g></g><g class="node default data" id="flowchart-MANIFEST-13" transform="translate(1410.9609375, 571.7592620849609)"><path d="M0,11.537425955842757 a53.5625,11.537425955842757 0,0,0 107.125,0 a53.5625,11.537425955842757 0,0,0 -107.125,0 l0,44.03742595584276 a53.5625,11.537425955842757 0,0,0 107.125,0 l0,-44.03742595584276" class="basic label-container" style="fill:#0f1c12 !important;stroke:#22c55e !important" transform="translate(-53.5625, -33.55613893376413)"/><g class="label" style="color:#bbf7d0 !important" transform="translate(-57.5625, -4.5833)"><rect/><foreignObject width="115.1250" height="22.5"><div style="color: rgb(187, 247, 208) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#bbf7d0 !important" class="nodeLabel"><p>JSON manifest</p></span></div></foreignObject></g></g><g class="node default data" id="flowchart-LOGO-14" transform="translate(1180.546875, 925.3659858703613)"><path d="M0,11.042291855677298 a49.4453125,11.042291855677298 0,0,0 98.890625,0 a49.4453125,11.042291855677298 0,0,0 -98.890625,0 l0,43.5422918556773 a49.4453125,11.042291855677298 0,0,0 98.890625,0 l0,-43.5422918556773" class="basic label-container" style="fill:#0f1c12 !important;stroke:#22c55e !important" transform="translate(-49.4453125, -32.81343778351595)"/><g class="label" style="color:#bbf7d0 !important" transform="translate(-53.4453, -4.5833)"><rect/><foreignObject width="106.8906" height="22.5"><div style="color: rgb(187, 247, 208) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#bbf7d0 !important" class="nodeLabel"><p>logo/logo.txt</p></span></div></foreignObject></g></g><g class="node default data" id="flowchart-MODULE-15" transform="translate(1330.6640625, 925.3659858703613)"><path d="M0,12.314474184954967 a60.671875,12.314474184954967 0,0,0 121.34375,0 a60.671875,12.314474184954967 0,0,0 -121.34375,0 l0,44.81447418495497 a60.671875,12.314474184954967 0,0,0 121.34375,0 l0,-44.81447418495497" class="basic label-container" style="fill:#0f1c12 !important;stroke:#22c55e !important" transform="translate(-60.671875, -34.72171127743245)"/><g class="label" style="color:#bbf7d0 !important" transform="translate(-64.6719, -4.5833)"><rect/><foreignObject width="129.3438" height="22.5"><div style="color: rgb(187, 247, 208) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#bbf7d0 !important" class="nodeLabel"><p>logo/__init__.py</p></span></div></foreignObject></g></g><g class="node default data" id="flowchart-SCRIPT-16" transform="translate(1478.2109375, 925.3659858703613)"><path d="M0,10.714285714285714 a46.875,10.714285714285714 0,0,0 93.75,0 a46.875,10.714285714285714 0,0,0 -93.75,0 l0,43.214285714285715 a46.875,10.714285714285714 0,0,0 93.75,0 l0,-43.214285714285715" class="basic label-container" style="fill:#0f1c12 !important;stroke:#22c55e !important" transform="translate(-46.875, -32.32142857142857)"/><g class="label" style="color:#bbf7d0 !important" transform="translate(-50.8750, -4.5833)"><rect/><foreignObject width="101.7500" height="22.5"><div style="color: rgb(187, 247, 208) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#bbf7d0 !important" class="nodeLabel"><p>logo/logo.sh</p></span></div></foreignObject></g></g><g class="node default data" id="flowchart-GUIDE-17" transform="translate(1627.953125, 925.3659858703613)"><path d="M0,12.536611204586528 a62.8671875,12.536611204586528 0,0,0 125.734375,0 a62.8671875,12.536611204586528 0,0,0 -125.734375,0 l0,45.03661120458653 a62.8671875,12.536611204586528 0,0,0 125.734375,0 l0,-45.03661120458653" class="basic label-container" style="fill:#0f1c12 !important;stroke:#22c55e !important" transform="translate(-62.8671875, -35.05491680687979)"/><g class="label" style="color:#bbf7d0 !important" transform="translate(-66.8672, -4.5833)"><rect/><foreignObject width="133.7344" height="22.5"><div style="color: rgb(187, 247, 208) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#bbf7d0 !important" class="nodeLabel"><p>logo/README.md</p></span></div></foreignObject></g></g></g></g></g><style>
+svg, .nodeLabel, .edgeLabel, .cluster-label, .nodeLabel p, .edgeLabel p,
+.cluster-label p, foreignObject div, foreignObject span {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif !important;
+}</style></svg>
+    </div>
+
+    <div class="stepbar" id="stepbar">
+      <button id="prevBtn" aria-label="Previous step">←</button>
+      <span class="txt" id="stepTxt"></span>
+      <span class="count" id="stepCount"></span>
+      <button id="nextBtn" aria-label="Next step">→</button>
+    </div>
+  </div>
+
+  <aside class="panel card" id="panel" aria-live="polite"></aside>
+</section>
+
+<section class="notes">
+  <div class="note control"><h3>Usage contract</h3><p>Subcommands are the stable contract for agents. Running <code>logolith</code> with no arguments from a TTY opens the wizard for people.</p></div>
+  <div class="note data"><h3>Intentional parity</h3><p>The exported module embeds the chosen coloring mode. That way the logo you preview and the one that runs in the target CLI share the same logic.</p></div>
+</section>
+
+<footer>
+  <p><b>Source:</b> Derived from <code>logolith/</code>, <code>resources/show_variants.py</code> and <code>README.md</code>.</p>
+  <p>The SVG is baked in: the page opens offline, with no CDN or diagram runtime.</p>
+  <p><b>To regenerate it:</b> edit <code>mapas/arquitectura.mjs</code> and run the builder again. Node IDs (<code>flowchart-&lt;ID&gt;-n</code>) and edge IDs (<code>L_&lt;SOURCE&gt;_&lt;TARGET&gt;_n</code>) drive the interaction: if names change in the Mermaid source, update <code>nodes</code> and <code>flows</code>. This HTML is generated; do not edit it by hand.</p>
+  <details>
+    <summary>Show the editable Mermaid source</summary>
+    <pre class="src" id="srcOut"></pre>
+  </details>
+</footer>
+
+</div>
+
+<script type="text/plain" id="mermaid-src">
+---
+config:
+  theme: base
+  themeVariables:
+    fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: 15px
+    lineColor: "#5b6774"
+    textColor: "#f7f9f9"
+    titleColor: "#9aa8b5"
+    nodeTextColor: "#f7f9f9"
+    clusterBkg: "transparent"
+    clusterBorder: "#39404a"
+    edgeLabelBackground: "#16181c"
+  flowchart:
+    curve: basis
+    nodeSpacing: 40
+    rankSpacing: 50
+    padding: 10
+---
+flowchart TB
+    PERSON((Person))
+    AGENT((Agent))
+    ADAPTER["Agent adapter"]
+
+    subgraph ENTRY["Input"]
+        direction LR
+        CLI["cli.py · Typer"]
+        WIZARD["wizard.py · wizard"]
+        SHEET["sheet · variants"]
+        EJECT["eject · export"]
+    end
+
+    subgraph DOMAIN["Domain"]
+        direction LR
+        ART["art.py · figlet"]
+        PALETTE["palettes.py · ramps"]
+        COLOR["colorize.py · modes"]
+        SCAFFOLD["scaffold.py · Python"]
+        BASHGEN["bash_scaffold.py · Bash"]
+        RUNTIME["runtime.py · render API"]
+    end
+
+    subgraph OUTPUT["Versioned output"]
+        direction LR
+        MANIFEST[("JSON manifest")]
+        LOGO[("logo/logo.txt")]
+        MODULE[("logo/#95;#95;init#95;#95;.py")]
+        SCRIPT[("logo/logo.sh")]
+        GUIDE[("logo/README.md")]
+    end
+
+    PERSON --> CLI
+    AGENT --> ADAPTER
+    ADAPTER --> CLI
+    CLI --> WIZARD
+    CLI --> SHEET
+    CLI --> EJECT
+    WIZARD --> ART
+    WIZARD --> PALETTE
+    WIZARD --> COLOR
+    WIZARD --> SCAFFOLD
+    WIZARD --> SHEET
+    SHEET --> ART
+    SHEET --> PALETTE
+    SHEET --> COLOR
+    SHEET --> MANIFEST
+    MANIFEST --> EJECT
+    EJECT --> ART
+    EJECT --> SCAFFOLD
+    SCAFFOLD --> COLOR
+    EJECT --> BASHGEN
+    EJECT --> LOGO
+    BASHGEN --> COLOR
+    BASHGEN --> SCRIPT
+    BASHGEN --> GUIDE
+    MODULE -. optional .-> RUNTIME
+    RUNTIME --> ART
+    RUNTIME --> COLOR
+    SCAFFOLD --> LOGO
+    SCAFFOLD --> MODULE
+    SCAFFOLD --> GUIDE
+
+    classDef client fill:#241b0e,stroke:#f59e0b,color:#fde68a;
+    classDef control fill:#0e1b28,stroke:#1d9bf0,color:#cfe8fb;
+    classDef policy fill:#1a1430,stroke:#a78bfa,color:#ddd6fe;
+    classDef data fill:#0f1c12,stroke:#22c55e,color:#bbf7d0;
+    class PERSON,AGENT,ADAPTER client;
+    class CLI,WIZARD,SHEET,EJECT,SCAFFOLD,BASHGEN,RUNTIME control;
+    class ART,PALETTE,COLOR policy;
+    class MANIFEST,LOGO,MODULE,SCRIPT,GUIDE data;
+</script>
+
+<script>
+const LAYERS = {"client":"Boundary","control":"Orchestration","policy":"Decisions","data":"Artifacts"};
+const SVG_LABEL = "logolith architecture: people and agents enter the CLI, which coordinates the wizard or the commands and generates versioned resources.";
+const NODES = {"PERSON":{"layer":"client","title":"Person","role":"Starts guided generation from an interactive terminal.","status":"guided flow user","refs":["README.md","logolith/wizard.py"]},"AGENT":{"layer":"client","title":"Agent","role":"Automates decisions through explicit arguments, without depending on a TTY.","status":"programmatic consumer","refs":["resources/show_variants.py","logolith/cli.py"]},"ADAPTER":{"layer":"client","title":"Agent adapter","role":"Translates the call with arguments into the <code>logolith sheet<\/code> subcommand and can write a manifest.","impl":"Python · resources/show_variants.py","status":"compatibility for automation","refs":["resources/show_variants.py"]},"CLI":{"layer":"control","title":"CLI","role":"Exposes the subcommands and decides between non-interactive help or the wizard when it receives no arguments.","impl":"Typer + Rich","status":"entry point","refs":["logolith/cli.py","logolith/__main__.py"],"warn":"Guided mode requires TTY input and output; in a pipe it shows help so you do not pick colors blindly."},"WIZARD":{"layer":"control","title":"Interactive wizard","role":"Guides text, font, colors, mode, orientation and export, showing previews before confirming writes.","impl":"questionary + Rich","status":"flow for people","refs":["logolith/wizard.py"],"change":"Replaces the generic menu with a flow that teaches the options before asking for a choice."},"SHEET":{"layer":"control","title":"Variant sheet","role":"Builds the font × palette × mode matrix, numbers it and lets you persist the mapping of a choice.","impl":"logolith.sheet","status":"comparison contract","refs":["logolith/sheet.py","logolith/cli.py"]},"EJECT":{"layer":"control","title":"Export","role":"Resolves an explicit or manifest-picked variant and prepares the files that integrate into the target project.","impl":"eject subcommand","status":"bridge to another repository","refs":["logolith/cli.py"]},"ART":{"layer":"policy","title":"ASCII art","role":"Renders the wordmark with pyfiglet, pads lines to equal width and measures fonts to avoid cutoffs in narrow terminals.","impl":"pyfiglet","status":"single source of art","refs":["logolith/art.py"]},"PALETTE":{"layer":"policy","title":"Palettes","role":"Validates hex, derives ramps, mixes colors and detects colors already present in a project.","impl":"logolith.palettes","status":"no brand palette of its own","refs":["logolith/palettes.py"],"warn":"The palette is the target project's identity; the wizard's reference colors are not used as the export default."},"COLOR":{"layer":"policy","title":"Coloring","role":"Applies zones, gradients or noise character by character; the seed makes random mode reproducible.","impl":"Rich Text","status":"parity between preview and generated module","refs":["logolith/colorize.py"]},"SCAFFOLD":{"layer":"control","title":"Scaffold","role":"Builds the integration module with inline fallback and copies the chosen mode's code so it does not depend on logolith at runtime.","impl":"logolith.scaffold","status":"artifact generator","refs":["logolith/scaffold.py"]},"BASHGEN":{"layer":"control","title":"Bash scaffold","role":"Builds <code>logo.sh<\/code> with each line's colors already resolved by <code>colorize.py<\/code>, so the gradient logic is not duplicated in Bash.","impl":"logolith.bash_scaffold","status":"artifact generator","refs":["logolith/bash_scaffold.py"],"warn":"Only supports <code>vertical<\/code> mode, which uses one color per line."},"RUNTIME":{"layer":"control","title":"Render API","role":"Lists fonts and modes and renders without loading the CLI. Exported modules with <code>--runtime<\/code> use it to swap font or mode.","impl":"logolith.runtime","status":"versioned public API","refs":["logolith/runtime.py"]},"MANIFEST":{"layer":"data","title":"Manifest","role":"Stores the variant number and all parameters so another run can resolve the choice unambiguously.","impl":"JSON","status":"optional artifact","refs":["logolith/sheet.py"]},"LOGO":{"layer":"data","title":"logo.txt","role":"Keeps the uncolored ASCII art as a versioned resource of the target package.","status":"exported output","refs":["logolith/logo/logo.txt"]},"MODULE":{"layer":"data","title":"Integration module","role":"Reads the resource, applies color and exposes <code>render_logo()<\/code> for target CLI startup.","status":"exported output","refs":["logolith/logo/__init__.py"]},"SCRIPT":{"layer":"data","title":"Bash script","role":"Reads <code>logo.txt<\/code> from its own directory and defines <code>print_logo<\/code>, with no dependencies.","status":"exported output","refs":["logolith/bash_scaffold.py"]},"GUIDE":{"layer":"data","title":"Integration guide","role":"Explains how to integrate the logo and call <code>render_logo()<\/code> or <code>print_logo<\/code> only once.","status":"exported output","refs":["logolith/logo/README.md"]}};
+const FLOWS = {"asistido":{"label":"Guided generation","desc":"A person explores options, sees the result and confirms export to the package.","steps":[{"edge":["PERSON","CLI"],"text":"The person runs <code>logolith<\/code> from a TTY."},{"edge":["CLI","WIZARD"],"text":"With no subcommand, the CLI delegates the interactive flow to the wizard."},{"edge":["WIZARD","ART"],"text":"The wizard generates and compares fonts for the chosen text."},{"edge":["WIZARD","SHEET"],"text":"Draws the catalog in pages with the same grid as <code>logolith fonts --preview<\/code>."},{"edge":["WIZARD","PALETTE"],"text":"Asks for an explicit ramp and validates it before showing it."},{"edge":["WIZARD","COLOR"],"text":"Previews the ramp, modes and orientation."},{"edge":["WIZARD","SCAFFOLD"],"text":"After confirmation, gathers the selection to export."},{"edge":["SCAFFOLD","LOGO"],"text":"Writes the versioned art to <code>&lt;package&gt;/logo/logo.txt<\/code>."},{"edge":["SCAFFOLD","MODULE"],"text":"Generates the reading and coloring module inside the package."},{"edge":["SCAFFOLD","GUIDE"],"text":"Accompanies the output with the integration instructions."}]},"automatizado":{"label":"Automated selection","desc":"An agent prepares comparisons, a person picks a variant and the manifest lets you resolve it later.","steps":[{"edge":["AGENT","ADAPTER"],"text":"The agent invokes the adapter with text, project, top and manifest path."},{"edge":["ADAPTER","CLI"],"text":"The adapter calls the stable <code>logolith sheet<\/code> contract."},{"edge":["CLI","SHEET"],"text":"The CLI builds the requested contact sheet."},{"edge":["SHEET","PALETTE"],"text":"Palettes are detected or passed in to form the matrix."},{"edge":["SHEET","ART"],"text":"Each font generates the same wordmark as a comparable base."},{"edge":["SHEET","COLOR"],"text":"Each mode colors the variant in the real terminal."},{"edge":["SHEET","MANIFEST"],"text":"The numbered matrix is persisted as JSON when <code>--manifest<\/code> is requested."},{"edge":["MANIFEST","EJECT"],"text":"<code>eject --manifest --pick<\/code> resolves the chosen option again."},{"edge":["EJECT","SCAFFOLD"],"text":"Export builds the self-contained directory of the target package."}]},"exportacion":{"label":"Direct export","desc":"Explicit parameters also let you generate the target package without going through the comparison sheet.","steps":[{"edge":["CLI","EJECT"],"text":"The <code>eject<\/code> subcommand takes font, colors, mode and explicit destinations."},{"edge":["EJECT","ART"],"text":"Renders the wordmark when it does not come resolved from a manifest."},{"edge":["EJECT","SCAFFOLD"],"text":"The scaffold turns the configuration into integration code."},{"edge":["SCAFFOLD","COLOR"],"text":"Takes the source code of the chosen mode and embeds it verbatim in the module."},{"edge":["SCAFFOLD","LOGO"],"text":"The art resource is ready to package."},{"edge":["SCAFFOLD","MODULE"],"text":"The render code is self-contained in the target package."},{"edge":["SCAFFOLD","GUIDE"],"text":"The guide explains how to enable the logo from the target CLI."}]},"bash":{"label":"Bash export","desc":"With <code>--format bash<\/code>, the target is a Bash CLI and does not need Python.","steps":[{"edge":["CLI","EJECT"],"text":"<code>eject --format bash<\/code> takes font, colors and destinations."},{"edge":["EJECT","ART"],"text":"Renders the wordmark with the chosen font."},{"edge":["EJECT","BASHGEN"],"text":"Passes the art and palette to the Bash generator."},{"edge":["BASHGEN","COLOR"],"text":"Resolves each line's color with the same code as the sheet."},{"edge":["BASHGEN","SCRIPT"],"text":"Writes the colors to <code>logo.sh<\/code>, in 24-bit and 256."},{"edge":["EJECT","LOGO"],"text":"Saves the art next to the script."},{"edge":["BASHGEN","GUIDE"],"text":"The guide shows how to load the script and call <code>print_logo<\/code>."}]}};
+const HOME = "\n  <div class=\"kicker\">How to read it<\/div>\n  <h2>Pick a flow or a module<\/h2>\n  <p>The diagram reads top to bottom. The cards detail the responsibility, status and file that lets you verify each piece.<\/p>\n  <div class=\"field\">\n    <div class=\"k\">Shortcuts<\/div>\n    <ul class=\"help\">\n      <li>Hovering over a node highlights its neighbors.<\/li>\n      <li>Clicking pins the selection and opens the card.<\/li>\n      <li><kbd>←<\/kbd> <kbd>→<\/kbd> move through the steps of a flow.<\/li>\n      <li><kbd>Esc<\/kbd> clears everything and returns to the full view.<\/li>\n      <li>The URL keeps the selection, so you can share a node or a flow.<\/li>\n    <\/ul>\n  <\/div>";
+
+const diagram = document.getElementById('diagram');
+const svg = diagram.querySelector('svg');
+const panel = document.getElementById('panel');
+const stepbar = document.getElementById('stepbar');
+const stepTxt = document.getElementById('stepTxt');
+const stepCount = document.getElementById('stepCount');
+
+const nodeEls = new Map();
+svg.querySelectorAll('g.node').forEach(g=>{
+  const m = /^flowchart-(.+)-\d+$/.exec(g.id || '');
+  if (m && NODES[m[1]]) nodeEls.set(m[1], g);
+});
+
+const edgeEls = new Map();
+const adjacency = new Map();
+function link(a,b){
+  if(!adjacency.has(a)) adjacency.set(a,new Set());
+  if(!adjacency.has(b)) adjacency.set(b,new Set());
+  adjacency.get(a).add(b); adjacency.get(b).add(a);
+}
+svg.querySelectorAll('path.flowchart-link').forEach(p=>{
+  const m = /^L_([A-Za-z0-9]+)_([A-Za-z0-9]+)_\d+$/.exec(p.id || '');
+  if(!m) return;
+  edgeEls.set(m[1]+'|'+m[2], {path:p, label:null});
+  link(m[1], m[2]);
+});
+svg.querySelectorAll('g.edgeLabels g.label[data-id]').forEach(l=>{
+  const m = /^L_([A-Za-z0-9]+)_([A-Za-z0-9]+)_\d+$/.exec(l.dataset.id || '');
+  if(!m) return;
+  const e = edgeEls.get(m[1]+'|'+m[2]);
+  if(e) e.label = l.closest('g.edgeLabel');
+});
+
+nodeEls.forEach((g,id)=>{
+  g.setAttribute('tabindex','0');
+  g.setAttribute('role','button');
+  g.setAttribute('aria-label', NODES[id].title);
+});
+svg.setAttribute('role','img');
+svg.setAttribute('aria-label', SVG_LABEL);
+
+let pinned = null, activeFlow = null, stepIdx = -1;
+
+function clearHl(){
+  diagram.classList.remove('focus');
+  svg.querySelectorAll('.hl,.sel').forEach(el=>el.classList.remove('hl','sel'));
+}
+// Atenuar en vez de esconder: preserva el mapa mental y muestra qué quedó fuera.
+function paint(nodes, edges, selected){
+  clearHl();
+  diagram.classList.add('focus');
+  nodes.forEach(id=>{
+    const g = nodeEls.get(id);
+    if(!g) return;
+    g.classList.add('hl');
+    if(id===selected) g.classList.add('sel');
+  });
+  edges.forEach(k=>{
+    const e = edgeEls.get(k);
+    if(!e) return;
+    e.path.classList.add('hl');
+    if(e.label) e.label.classList.add('hl');
+  });
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function layerName(l){ return LAYERS[l] || l; }
+
+function renderNode(id){
+  const n = NODES[id];
+  if(!n){ panel.innerHTML = HOME; return; }
+  let html = '<div class="kicker">' + (n.kicker || 'Component') + '</div>'
+    + '<h2>' + n.title + '</h2>';
+  if(n.layer) html += '<span class="badge ' + n.layer + '">' + layerName(n.layer) + '</span>';
+  html += '<p>' + n.role + '</p>';
+  if(n.impl) html += '<div class="field"><div class="k">Implemented with</div><div class="v">' + n.impl + '</div></div>';
+  if(n.status) html += '<div class="field"><div class="k">Status</div><div class="v">' + n.status + '</div></div>';
+  if(n.refs && n.refs.length) html += '<div class="field"><div class="k">Where to check it</div><ul class="refs">' + n.refs.map(r=>'<li>'+esc(r)+'</li>').join('') + '</ul></div>';
+  if(n.doc) html += '<div class="field"><div class="k">Where it is explained</div><div class="v"><a href="' + n.doc[0] + '">' + n.doc[1] + '</a></div></div>';
+  if(n.change) html += '<div class="field"><div class="k">What changed</div><div class="v">' + n.change + '</div></div>';
+  if(n.warn) html += '<div class="warn"><div class="k">Watch out</div>' + n.warn + '</div>';
+  panel.innerHTML = html;
+  panel.scrollTop = 0;
+}
+function renderFlow(key){
+  const f = FLOWS[key];
+  const list = f.steps.map((s,i)=>'<li' + (i===stepIdx?' style="color:#f7f9f9"':'') + '>' + s.edge[0] + ' → ' + s.edge[1] + '</li>').join('');
+  panel.innerHTML = '<div class="kicker">Flow</div><h2>' + f.label + '</h2>'
+    + (f.desc ? '<p>' + f.desc + '</p>' : '')
+    + '<div class="field"><div class="k">' + f.steps.length + ' steps</div><ul class="refs">' + list + '</ul></div>'
+    + '<div class="field"><div class="v" style="color:var(--muted)">Use <kbd>←</kbd> <kbd>→</kbd> or the buttons below the graph to go step by step. Click any node to see its card without leaving the flow.</div></div>';
+  panel.scrollTop = 0;
+}
+
+function selectNode(id, opts){
+  const pin = !opts || opts.pin !== false;
+  const nodes = new Set([id]), edges = new Set();
+  (adjacency.get(id) || new Set()).forEach(v=>{
+    nodes.add(v);
+    if(edgeEls.has(id+'|'+v)) edges.add(id+'|'+v);
+    if(edgeEls.has(v+'|'+id)) edges.add(v+'|'+id);
+  });
+  paint(nodes, edges, id);
+  renderNode(id);
+  if(pin){ pinned = id; setHash('node='+id); }
+}
+function paintFlow(key, idx){
+  const f = FLOWS[key];
+  const upto = idx < 0 ? f.steps.length : idx+1;
+  const nodes = new Set(), edges = new Set();
+  for(let i=0;i<upto;i++){
+    const a = f.steps[i].edge[0], b = f.steps[i].edge[1];
+    nodes.add(a); nodes.add(b);
+    if(edgeEls.has(a+'|'+b)) edges.add(a+'|'+b);
+  }
+  paint(nodes, edges, null);
+}
+function activateFlow(key, idx){
+  activeFlow = key; stepIdx = (idx === undefined ? -1 : idx); pinned = null;
+  document.querySelectorAll('.flow-btn').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.flow===key)));
+  paintFlow(key, stepIdx);
+  stepbar.classList.add('on');
+  updateStepbar();
+  if(stepIdx < 0) renderFlow(key);
+  setHash('flow='+key);
+}
+function updateStepbar(){
+  const f = FLOWS[activeFlow];
+  if(!f) return;
+  if(stepIdx < 0){
+    stepTxt.innerHTML = '<b>' + f.label + '</b> — full flow. Move forward to see it step by step.';
+    stepCount.textContent = '— / ' + f.steps.length;
+  }else{
+    stepTxt.innerHTML = f.steps[stepIdx].text;
+    stepCount.textContent = (stepIdx+1) + ' / ' + f.steps.length;
+  }
+}
+function step(delta){
+  if(!activeFlow) return;
+  const f = FLOWS[activeFlow];
+  let next = stepIdx + delta;
+  if(next < -1) next = -1;
+  if(next >= f.steps.length) next = f.steps.length - 1;
+  stepIdx = next;
+  paintFlow(activeFlow, stepIdx);
+  updateStepbar();
+  if(stepIdx >= 0){
+    const b = f.steps[stepIdx].edge[1];
+    renderNode(b);
+    const g = nodeEls.get(b);
+    if(g) g.classList.add('sel');
+  }else{
+    renderFlow(activeFlow);
+  }
+}
+function resetView(){
+  pinned = null; activeFlow = null; stepIdx = -1;
+  document.querySelectorAll('.flow-btn').forEach(b=>b.setAttribute('aria-pressed','false'));
+  stepbar.classList.remove('on');
+  clearHl();
+  panel.innerHTML = HOME;
+  setHash('');
+}
+// replaceState no dispara hashchange, así que escribir la URL nunca se
+// realimenta: no hace falta ningún candado acá.
+function setHash(v){
+  history.replaceState(null,'', v ? '#'+v : location.pathname + location.search);
+}
+
+nodeEls.forEach((g,id)=>{
+  g.addEventListener('click', e=>{ e.stopPropagation(); selectNode(id); });
+  g.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); selectNode(id); } });
+  g.addEventListener('mouseenter', ()=>{ if(pinned || activeFlow) return; selectNode(id, {pin:false}); });
+  g.addEventListener('mouseleave', ()=>{ if(pinned || activeFlow) return; clearHl(); panel.innerHTML = HOME; });
+});
+document.querySelectorAll('.flow-btn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    if(activeFlow === b.dataset.flow){ resetView(); return; }
+    activateFlow(b.dataset.flow, -1);
+  });
+});
+document.getElementById('resetBtn').addEventListener('click', resetView);
+document.getElementById('nextBtn').addEventListener('click', ()=>step(1));
+document.getElementById('prevBtn').addEventListener('click', ()=>step(-1));
+document.addEventListener('keydown', e=>{
+  if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if(e.key === 'Escape'){ resetView(); }
+  else if(e.key === 'ArrowRight' && activeFlow){ e.preventDefault(); step(1); }
+  else if(e.key === 'ArrowLeft' && activeFlow){ e.preventDefault(); step(-1); }
+});
+function applyHash(){
+  const h = location.hash.replace(/^#/,'');
+  const m = /^(node|flow)=([A-Za-z0-9_-]+)$/.exec(h);
+  if(!m){ resetView(); return; }
+  if(m[1]==='node' && NODES[m[2]]) selectNode(m[2]);
+  else if(m[1]==='flow' && FLOWS[m[2]]) activateFlow(m[2], -1);
+  else resetView();
+}
+window.addEventListener('hashchange', applyHash);
+document.getElementById('srcOut').textContent = document.getElementById('mermaid-src').textContent.trim();
+panel.innerHTML = HOME;
+applyHash();
+
+</script>
+</body>
+</html>

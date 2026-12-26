@@ -1,0 +1,27 @@
+slug: logolith-manual
+
+sources:
+  - installation.md
+  - guide.md
+
+contenido:
+  - "1. Installation"
+  - "2. User guide"
+
+portada:
+  titulo: "logolith"
+  subtitulo: "ASCII logo generator for CLIs"
+  autor: "Technical documentation"
+  lang: "en-US"
+  resumen: "Installing logolith, using the wizard, automating it and integrating ASCII logos into terminal tools."
+
+plantilla:
+  encabezado: "logolith · User manual"
+  numerar_paginas: true
+  tipografia:
+    fuente: "Arial"
+    color_h1: "1B4F72"
+    color_h2: "2E86C1"
+
+output: output/manual
+build: output/.build

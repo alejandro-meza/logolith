@@ -1,0 +1,85 @@
+[build-system]
+requires = ["setuptools>=64", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "logolith"
+description = "ASCII logo sample sheets for terminal CLIs"
+# La versión sale de los tags de git, no de una constante que hay que acordarse
+# de tocar. Entre releases queda algo como 0.2.1.dev3+g1a2b3c4, que dice el
+# commit exacto: reinstalar y mirar `logolith --version` alcanza para saber qué
+# se está corriendo.
+dynamic = ["version"]
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Alejandro Meza" }]
+keywords = ["ascii-art", "cli", "logo", "figlet", "terminal", "rich"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Artistic Software",
+    "Topic :: Software Development :: User Interfaces",
+]
+dependencies = [
+    "typer>=0.20",
+    "rich>=13.0.0",
+    "pyfiglet>=1.0.0",
+    "questionary>=2.1,<3",
+]
+
+[project.optional-dependencies]
+# ruff va pinneado: la salida del formateador cambia entre releases, y una
+# instalación flotante hace que el árbol formateado localmente deje de coincidir.
+dev = ["pytest>=8.0", "ruff==0.16.2"]
+
+[project.urls]
+Homepage = "https://github.com/alejandro-meza/logolith"
+Issues = "https://github.com/alejandro-meza/logolith/issues"
+Changelog = "https://github.com/alejandro-meza/logolith/blob/main/CHANGELOG.md"
+
+[project.scripts]
+logolith = "logolith.cli:app"
+
+[tool.setuptools_scm]
+# Sin `version_file`: `logolith/__init__.py` lee la versión de la metadata del
+# paquete instalado, así que no hace falta generar ni versionar un archivo más.
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["logolith*"]
+
+[tool.setuptools.package-data]
+logolith = ["logo/*.txt", "skill/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+# What .gitignore lists is already excluded.
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+# RUF001/RUF002: el copy de usuario y los docstrings están en español y dibujan
+# tipografía real —«×» en «fuente × paleta», «→» en las rampas—. No son homóglifos
+# accidentales: son el texto que se imprime.
+ignore = ["E501", "RUF001", "RUF002"]
+
+[tool.ruff.lint.flake8-bugbear]
+# El idioma de Typer: la opción se declara como default del parámetro. ruff exime
+# B008 solo cuando la llamada entra en una línea, y acá varias no entran.
+extend-immutable-calls = ["typer.Option", "typer.Argument"]
+
+[tool.ruff.lint.per-file-ignores]
+# El arte ASCII se alinea con espacios finales para que el gradiente no se
+# desfase; recortarlos rompe la silueta. Vale para el logo del propio proyecto
+# y para la plantilla que `scaffold.py` incrusta en el módulo generado.
+"logolith/logo/__init__.py" = ["W291", "W293"]
+"logolith/scaffold.py" = ["W291", "W293"]

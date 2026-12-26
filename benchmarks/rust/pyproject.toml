@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=77", "setuptools-rust>=1.11"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "logolith-glyphs"
+version = "0.1.0"
+requires-python = ">=3.10"
+description = "Experimental glyph selection for Logolith"
+
+[tool.setuptools]
+packages = []
+
+[[tool.setuptools-rust.ext-modules]]
+target = "_logolith_glyphs"
+binding = "PyO3"
+debug = false
