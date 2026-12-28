@@ -115,7 +115,7 @@ jobs:
       - if: runner.os == 'Windows' || matrix.tools == 'oldest'
         run: |
           rustc --version && node --version && go version && pwsh --version
-          pytest --basetemp="$RUNNER_TEMP/tests" tests/test_exported_examples.py tests/test_spans.py tests/test_native_export.py tests/test_provenance.py
+          pytest --durations=15 --basetemp="$RUNNER_TEMP/tests" tests/test_exported_examples.py tests/test_spans.py tests/test_native_export.py tests/test_provenance.py
 
   lint:
     runs-on: ubuntu-latest

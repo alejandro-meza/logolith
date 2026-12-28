@@ -214,10 +214,11 @@ def run_on_windows_console(command: list[str], cwd: Path, env: dict[str, str]) -
     console = winpty.PTY(120, 30)
     arguments = " " + subprocess.list2cmdline(command[1:])
     assert console.spawn(command[0], cmdline=arguments, cwd=str(cwd), env=block)
-    output, deadline, quiet = "", time.monotonic() + 30, 0
+    # The first start of Windows PowerShell can take more than half a minute on a CI machine.
+    output, deadline, quiet = "", time.monotonic() + 180, 0
     # The console can deliver its last output shortly after the program ends.
     while quiet < 20:
-        assert time.monotonic() < deadline, f"{command} did not finish"
+        assert time.monotonic() < deadline, f"{command} did not finish: {output!r}"
         try:
             chunk = console.read(blocking=False)
         except winpty.WinptyError:
