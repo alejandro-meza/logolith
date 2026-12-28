@@ -23,6 +23,19 @@ FONT = "smblock"
 #: signs, braces, Unicode blocks and a non-breaking space.
 HARD_FONTS = ["slant", "amc_aaa01", "big_money-ne", "braced", "ansi_shadow", "stronger_than_all"]
 
+#: Text that is special in the literals of some language: escapes, quotes (also the
+#: typographic ones, which PowerShell takes as single quotes), C trigraphs, block characters
+#: followed by digits, the end of a comment, interpolation and control characters.
+HARD_LINES = [
+    [spans.Span("\\ \" ' ` \\n $x ${y} $(z) %d {0}  ", (0, 128, 255), 33)],
+    [spans.Span("??/ ??( ?\\", (1, 2, 3), 16), spans.Span("\u25881\u2588f\u25887", (4, 5, 6), 17)],
+    [spans.Span("\u2018\u2019\u201a\u201b \u201c\u201d\u201e", (7, 8, 9), 232)],
+    [spans.Span("*/ /* // # <# #>", (10, 11, 12), 233)],
+    [spans.Span("\x01\x7f\u00a0\u200b\u202e\u2028", (13, 14, 15), 234)],
+    [],
+    [spans.Span("\U0001f600 end\\", (255, 255, 255), 231)],
+]
+
 #: Environment of the terminal, and what the logo is printed with: "truecolor", "256" or None.
 TERMINALS = [
     ({"TERM": "xterm-256color", "COLORTERM": "truecolor"}, "truecolor"),
@@ -34,6 +47,10 @@ TERMINALS = [
     ({"TERM_PROGRAM": "vscode"}, "256"),
     ({"TERM": "", "TERM_PROGRAM": "vscode"}, "256"),
     ({"TERM": "xterm-256color", "COLORTERM": "truecolor", "NO_COLOR": "1"}, None),
+    ({"TERM": "xterm-256color", "NO_COLOR": "0"}, None),
+    ({"TERM": "xterm-256color", "WT_SESSION": "", "COLORTERM": "TRUECOLOR"}, "256"),
+    ({"TERM": "DUMB"}, "256"),
+    ({"WT_SESSION": "", "TERM_PROGRAM": ""}, None),
     ({"TERM": "dumb"}, None),
     ({"TERM": "dumb", "WT_SESSION": "id"}, None),
     ({"TERM": ""}, None),
@@ -53,8 +70,11 @@ def require_tool(name: str) -> str:
 
 def without_command(source: str) -> str:
     """An exported file without the version and the command, which depend on each run."""
-    source = re.sub(r"^(#|//) Version .*\n(?:\1   .*\n)+", "", source, count=1, flags=re.M)
-    return re.sub(r'^  "logolith": .*\n  "command": .*\n', "", source, count=1, flags=re.M)
+    command = r"^(?:#|//|/\*) Version .*\n.*run in Bash from the project root:\n(?:(?:#|//| \*)   .*\n)+(?: \*/\n)?"
+    source = re.sub(command, "", source, count=1, flags=re.M)
+    return re.sub(
+        r'^  "logolith": .*\n  "install": .*\n  "command": .*\n', "", source, count=1, flags=re.M
+    )
 
 
 def assert_same_export(actual: Path, example: Path) -> None:

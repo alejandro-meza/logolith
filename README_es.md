@@ -32,8 +32,9 @@ listos para integrar en el proyecto.
   filtrables por ancho o por ASCII puro.
 - **Colores del proyecto.** Detecta los colores que el proyecto ya usa, o acepta los que
   se indiquen. Nunca propone una paleta propia.
-- **Exportación sin ataduras.** Exporta a Python, Bash, Rust, JavaScript, TypeScript y Go, o a
-  JSON para cualquier otro lenguaje. El proyecto destino no necesita logolith.
+- **Exportación sin ataduras.** Exporta a Python, Bash, Rust, JavaScript, TypeScript, Go,
+  C/C++, C# y PowerShell, o a JSON para cualquier otro lenguaje. El proyecto destino no
+  necesita logolith.
 - **Resultado fiel.** Lo que muestra la hoja es lo que imprime la CLI: ambas usan el mismo
   cálculo de color.
 - **Automatizable.** Cada paso tiene un subcomando determinista, sin preguntas, y una skill
@@ -108,6 +109,9 @@ render_logo()
 | JavaScript | `--format javascript` | módulo ES con `printLogo()` y el arte con sus colores | Node 20 o posterior |
 | TypeScript | `--format typescript` | lo mismo, con tipos | Node 20 o posterior |
 | Go | `--format go` | paquete con `logo.Print()` y el arte con sus colores | Go 1.21 o posterior |
+| C y C++ | `--format c` | encabezado único con `logo_print()` y el arte con sus colores | C99 o C++11 o posterior |
+| C# | `--format csharp` | clase `Logo` con `Logo.Print()` y el arte con sus colores | .NET 8 o posterior (C# 9 o posterior) |
+| PowerShell | `--format powershell` | script con `Show-Logo` y `Get-Logo` | Windows PowerShell 5.1 o PowerShell 7.4 o posterior |
 | Otros | `--format json` | el arte y sus colores, como datos | un lector de JSON |
 
 Si se pide, cada exportación escribe también el arte en `logo.txt` y una guía de integración. El

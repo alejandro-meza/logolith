@@ -6,8 +6,8 @@ import pytest
 from native_export import COLORS, URL, eject, without_command
 from typer.testing import CliRunner
 
-from logolith import art, colorize
-from logolith.cli import app
+from logolith import art, colorize, spans
+from logolith.cli import SPAN_FORMATS, EjectFormat, app
 
 runner = CliRunner()
 
@@ -17,6 +17,9 @@ NATIVE = {
     "javascript": ("index.js", "printLogo()"),
     "typescript": ("index.ts", "printLogo()"),
     "go": ("logo.go", "logo.Print()"),
+    "c": ("logo.h", "logo_print()"),
+    "csharp": ("Logo.cs", "Logo.Print()"),
+    "powershell": ("logo.ps1", "Show-Logo"),
 }
 ALL_FORMATS = [*NATIVE, "json"]
 
@@ -83,3 +86,17 @@ def test_eject_rejects_python_only_options(tmp_path, output_format, option):
     assert option[0] in message
     assert f"--format {output_format}" in message
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("output_format", ALL_FORMATS)
+@pytest.mark.parametrize("text", ["__TABLES__", "@LINES@", "{project_url}", "@WIDTH@ __WIDTH__"])
+def test_art_that_looks_like_a_placeholder_is_kept(output_format, text):
+    line = [spans.Span(text, (1, 2, 3), 16)]
+    export = SPAN_FORMATS[EjectFormat(output_format)]
+    source = export.build_module([line], mode="zones", colors=COLORS)
+    assert text in source
+    # The rest of the file is the same as with any other art of that width.
+    other = [spans.Span("x" * len(text), (1, 2, 3), 16)]
+    assert source.replace(text, "x" * len(text)) == export.build_module(
+        [other], mode="zones", colors=COLORS
+    )

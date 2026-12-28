@@ -76,6 +76,7 @@ requires it.
 | `bash_scaffold.py` | exporting to Bash |
 | `spans.py` | the art with its colors resolved, for the exports below |
 | `rust_scaffold.py`, `js_scaffold.py`, `go_scaffold.py` | exporting to Rust, to JavaScript and TypeScript, and to Go |
+| `c_scaffold.py`, `csharp_scaffold.py`, `powershell_scaffold.py` | exporting to C and C++, to C#, and to PowerShell |
 | `json_export.py` | exporting to JSON |
 | `provenance.py` | the version and the command that every export records |
 | `runtime.py` | the public API |
@@ -151,8 +152,9 @@ The version and the command at the top of each file are left out of the comparis
 The name of each directory indicates the font and the mode. The one for `noise` uses
 `--seed 3`.
 
-The examples of Rust, JavaScript, TypeScript and Go come from the same command, with the name
-of the file each one uses:
+The examples of Rust, JavaScript, TypeScript, Go, C, C# and PowerShell come from the same
+command, with the name of the file each one uses (`mod.rs`, `index.js`, `index.ts`, `logo.go`,
+`logo.h`, `Logo.cs` and `logo.ps1`):
 
 ```bash
 logolith eject demo --format rust --colors '#ea580c,#b3497c,#7c3aed' \
@@ -201,9 +203,9 @@ Modules exported with `--runtime` are tested in an isolated process that only se
 to confirm that they work without logolith. Exporting to Bash is tested with `/bin/bash` in
 a pseudoterminal.
 
-The tests marked `toolchain` compile and run the exported Rust, JavaScript, TypeScript and Go.
-Without `cargo`, `node`, `tsc` or `go` they are skipped locally, but CI requires them:
-`pytest -m "not toolchain"` leaves them out.
+The tests marked `toolchain` compile and run the exported Rust, JavaScript, TypeScript, Go, C,
+C++, C# and PowerShell. Without `cargo`, `node`, `tsc`, `go`, a C/C++ compiler, `dotnet` or `pwsh`
+they are skipped locally, but CI requires them: `pytest -m "not toolchain"` leaves them out.
 
 CI covers what the suite cannot see from the repository: the package contents, the exported
 code in an environment without logolith, the CLI without a terminal and the installation

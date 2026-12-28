@@ -6,7 +6,8 @@ colors belong to this exact art, so export the logo again instead of editing it.
 
 ## Fields
 
-- `logolith` and `command`: the version and the exact command that generated this file.
+- `logolith`, `install` and `command`: the version that generated this file, how to install it,
+  and the exact command.
 - `version`: the version of this format, `1`. New fields do not change it.
 - `generator`: the URL of logolith.
 - `mode` and `colors`: the gradient mode and the color stops it was made with.

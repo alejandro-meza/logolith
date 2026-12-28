@@ -41,10 +41,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-latest, tools: current, rust: stable, node: "24", go: stable}
+          - {os: ubuntu-latest, tools: current, rust: stable, node: "24", go: stable, dotnet: "10.0.x"}
           # The oldest versions that the exported guides promise.
-          - {os: ubuntu-latest, tools: oldest, rust: "1.70.0", node: "20", go: "1.21"}
-          - {os: windows-latest, tools: current, rust: stable, node: "24", go: stable}
+          - {os: ubuntu-latest, tools: oldest, rust: "1.70.0", node: "20", go: "1.21", dotnet: "8.0.x"}
+          - {os: windows-latest, tools: current, rust: stable, node: "24", go: stable, dotnet: "10.0.x"}
     env:
       # A missing tool is an error here, not a skipped test.
       LOGOLITH_REQUIRE_TOOLCHAINS: "1"
@@ -66,6 +66,39 @@ jobs:
         with:
           go-version: ${{ matrix.go }}
           cache: false
+      # The tests of C# build for both versions.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            ${{ matrix.dotnet }}
+      # The example uses the version of the matrix even if the machine has a newer one.
+      - run: |
+          cd "$RUNNER_TEMP"
+          version=$(dotnet --list-sdks | grep "^${DOTNET%.x}" | tail -1 | cut -d' ' -f1)
+          echo "{\"sdk\": {\"version\": \"$version\"}}" > "$RUNNER_TEMP/global.json"
+          dotnet --version
+        env:
+          DOTNET: ${{ matrix.dotnet }}
+      # Puts the Microsoft compiler on the PATH, with the variables it needs.
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $root = & $vswhere -latest -products * -property installationPath
+          cmd /d /c "`"$root\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" |
+            Where-Object { $_ -match '^(PATH|INCLUDE|LIB|LIBPATH)=' } |
+            Add-Content -Path $env:GITHUB_ENV
+      - if: runner.os == 'Linux'
+        shell: pwsh
+        run: Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Force -Scope CurrentUser
+      - if: matrix.tools == 'oldest'
+        run: |
+          url=https://github.com/PowerShell/PowerShell/releases/download/v7.4.22
+          mkdir -p "$RUNNER_TEMP/pwsh"
+          curl -fsSL "$url/powershell-7.4.22-linux-x64.tar.gz" | tar xz -C "$RUNNER_TEMP/pwsh"
+          chmod +x "$RUNNER_TEMP/pwsh/pwsh"
+          echo "$RUNNER_TEMP/pwsh" >> "$GITHUB_PATH"
       - run: |
           rustup toolchain install ${{ matrix.rust }} --profile minimal --component clippy,rustfmt
           rustup default ${{ matrix.rust }}
@@ -74,13 +107,15 @@ jobs:
         run: pip install pywinpty==3.1.2
       - run: npm install --global typescript@7.1.2 @types/node@${{ matrix.node }}
       - if: runner.os == 'Linux' && matrix.tools == 'current'
-        run: pytest -m toolchain
+        run: |
+          export PSModulePath="$HOME/.local/share/powershell/Modules"
+          pytest -m toolchain
       # Only the versioned examples: linters and editions change between versions, and the
       # full tests need a Unix terminal.
       - if: runner.os == 'Windows' || matrix.tools == 'oldest'
         run: |
-          rustc --version && node --version && go version
-          pytest tests/test_exported_examples.py tests/test_spans.py tests/test_native_export.py tests/test_provenance.py
+          rustc --version && node --version && go version && pwsh --version
+          pytest --basetemp="$RUNNER_TEMP/tests" tests/test_exported_examples.py tests/test_spans.py tests/test_native_export.py tests/test_provenance.py
 
   lint:
     runs-on: ubuntu-latest
@@ -214,15 +249,17 @@ jobs:
         run: |
           set -eu
           mkdir -p /tmp/examples
-          for example in rust:mod.rs javascript:index.js typescript:index.ts go:logo.go json:logo.json; do
+          for example in rust:mod.rs javascript:index.js typescript:index.ts go:logo.go \
+                         c:logo.h csharp:Logo.cs powershell:logo.ps1 json:logo.json; do
             format=${example%%:*}
             file=${example#*:}
             /tmp/instalado/bin/logolith eject demo --format "$format" \
               --colors '#ea580c,#b3497c,#7c3aed' --font smblock --mode diagonal \
               -o "/tmp/examples/${format}_diagonal/$file" \
               --readme-out "/tmp/examples/${format}_diagonal/README.md"
-            # The version and the command depend on each run.
-            diff -r -I '^\(#\|//\) Version ' -I '^\(#\|//\)   ' -I '^  "logolith": ' -I '^  "command": ' \
+            # The version and the commands depend on each run.
+            diff -r -I '^\(#\|//\|/\*\) Version ' -I '^\(#\|//\| \*\)   ' -I '^  "logolith": ' -I '^  "install": ' \
+              -I '^  "command": ' \
               "/tmp/examples/${format}_diagonal" "tests/fixtures/eject/${format}_diagonal"
           done
 

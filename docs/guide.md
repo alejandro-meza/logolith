@@ -107,11 +107,12 @@ that the result is always the same.
 the guide come out in English and mention logolith in a comment and in the text. The CLI
 that uses the logo never prints that mention.
 
-The generated file starts with the logolith version and the exact command that produced it, ready
-to copy (in JSON, they are the `logolith` and `command` fields):
+The generated file starts with the logolith version, how to install it and the exact command that
+produced the file, ready to copy (in JSON, the `logolith`, `install` and `command` fields):
 
 ```text
-// Version 0.5.0. To generate it again, run from the project root:
+// Version 0.5.0. To install it: pipx install logolith==0.5.0
+// To generate this file again, run in Bash from the project root:
 //   logolith eject mi-cli --format rust --font slant --mode diagonal \
 //       --colors '#2563eb,#0f766e' -o src/logo/mod.rs
 ```
@@ -156,7 +157,7 @@ print_logo
 - **Compatibility:** Bash 3.2 or later, also with `set -euo pipefail`.
 - **Modes:** only `vertical`, which is the one it uses by default.
 
-### Rust, JavaScript, TypeScript and Go
+### Rust, JavaScript, TypeScript, Go, C, C++, C# and PowerShell
 
 ```bash
 # Rust
@@ -170,21 +171,38 @@ logolith eject "mi-cli" --format javascript --colors '#2563eb,#0f766e' --mode di
 # Go
 logolith eject "mi-cli" --format go --colors '#2563eb,#0f766e' --mode diagonal \
     -o internal/logo/logo.go --readme-out internal/logo/README.md
+
+# C, also for C++
+logolith eject "mi-cli" --format c --colors '#2563eb,#0f766e' --mode diagonal \
+    -o src/logo.h --readme-out src/README.md
+
+# C#
+logolith eject "mi-cli" --format csharp --colors '#2563eb,#0f766e' --mode diagonal \
+    -o Logo/Logo.cs --readme-out Logo/README.md
+
+# PowerShell
+logolith eject "mi-cli" --format powershell --colors '#2563eb,#0f766e' --mode diagonal \
+    -o logo/logo.ps1 --readme-out logo/README.md
 ```
 
-Each one is a single file that only uses the standard library and already carries the art and
-its colors:
+Each one is a single file that needs no packages and already carries the art and its colors:
 
 | Language | Function | Data | Minimum version |
 |---|---|---|---|
 | Rust | `logo::print_logo()` | `logo::LINES` | Rust 1.70 |
 | JavaScript and TypeScript | `printLogo()` | `lines` | Node 20, with ES modules |
 | Go | `logo.Print()` | `logo.Lines` | Go 1.21 |
+| C and C++ | `logo_print()` | `logo_lines`, `LOGO_WIDTH` | C99 or C++11 |
+| C# | `Logo.Print()` | `Logo.Lines`, `Logo.Width` | .NET 8 (C# 9); .NET 10 recommended |
+| PowerShell | `Show-Logo` | `Get-Logo` | Windows PowerShell 5.1 or PowerShell 7.4 |
 
 - **Data:** each line is a list of spans with their text, their 24-bit color and the closest one
   of the 256-color palette. Use it if your CLI draws its own screen.
-  The width of the logo in terminal columns is in `WIDTH` (Rust), `width` (JavaScript and
-  TypeScript) and `Width` (Go).
+  The width in terminal columns is `WIDTH` in Rust, `width` in JavaScript and TypeScript,
+  `Width` in Go, `LOGO_WIDTH` in C and `Logo.Width` in C#. PowerShell's `Get-Logo` returns an
+  object with `Width` and `Lines`; its spans have `Text`, `Rgb` (three values) and `Ansi256`.
+  In C, `logo_lines` has `spans` and `count` per line, and spans have `text`, `rgb` and `ansi256`.
+  C# spans have `Text`, `R`, `G`, `B` and `Ansi256`.
 - **Colors:** 24-bit if `COLORTERM` is `truecolor` or `24bit`, or if `WT_SESSION` is not
   empty, as in Windows Terminal; otherwise, the 256-color palette.
 - **No color:** the function prints nothing if the output is not a terminal, if `NO_COLOR` is not
@@ -193,6 +211,44 @@ its colors:
 - **Modes:** all of them.
 - **Changing the logo:** export again. The program does not read `logo.txt`: `--resource-out`
   writes it only as a reference.
+
+For C and C++, define `LOGO_IMPLEMENTATION` in exactly one `.c` or `.cpp` file and include
+`logo.h` normally from the others:
+
+```c
+#define LOGO_IMPLEMENTATION
+#include "logo.h"
+
+int main(void) {
+    logo_print();
+    return 0;
+}
+```
+
+`logo_write(FILE *out, int truecolor)` writes to a `FILE *` without checking the terminal or
+the environment, for example a serial stream: pass nonzero for 24-bit color or `0` for 256.
+On a system without terminals, define `LOGO_NO_TERMINAL` to leave out `logo_print()` and the
+system headers it needs.
+On Windows, `logo_print()` and `Logo.Print()` switch the console to UTF-8 while printing and
+restore the previous code page afterwards.
+
+For C#, copy `Logo.cs` into the project and call `Logo.Print()` at startup. `Logo` is an
+`internal static` class in the global namespace, so any file in the same project can call it.
+.NET 8 support ended in November 2026: it remains the minimum version, and .NET 10 is the
+recommended one.
+
+For PowerShell, dot-source the script (run it with `.` in the current scope) and call
+`Show-Logo`. Keep its UTF-8 BOM: Windows PowerShell 5.1 reads a script without one in the local
+code page.
+
+```powershell
+. ./logo/logo.ps1
+Show-Logo
+```
+
+`Show-Logo` writes with `Write-Host` and returns nothing, so `$saved = Show-Logo` leaves
+`$saved` empty and the logo never mixes with the command's data. It also prints nothing if
+`$PSStyle.OutputRendering` is `PlainText`.
 
 ### JSON
 
@@ -205,6 +261,7 @@ logolith eject "mi-cli" --format json --colors '#2563eb,#0f766e' -o logo.json
 ```json
 {
   "logolith": "0.5.0",
+  "install": "pipx install logolith==0.5.0",
   "command": "logolith eject mi-cli --format json --font slant --mode zones --colors '#2563eb,#0f766e' -o logo.json",
   "version": 1,
   "generator": "https://github.com/alejandro-meza/logolith",

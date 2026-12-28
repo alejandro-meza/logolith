@@ -1,5 +1,6 @@
 // Generated with logolith: https://github.com/alejandro-meza/logolith
-// Version 0.4.0. To generate it again, run from the project root:
+// Version 0.4.0. To install it: pipx install logolith==0.4.0
+// To generate this file again, run in Bash from the project root:
 //   logolith eject demo --format rust --font smblock --mode diagonal \
 //       --colors '#ea580c,#b3497c,#7c3aed' -o tests/fixtures/eject/rust_diagonal/mod.rs \
 //       --readme-out tests/fixtures/eject/rust_diagonal/README.md

@@ -1,4 +1,4 @@
-"""Record in every export the version and the command that generated it.
+"""Record in every export the version and the commands that install it and generate it again.
 
 Without them, changing a logo starts by guessing its font and its colors from the art.
 """
@@ -6,6 +6,7 @@ Without them, changing a logo starts by guessing its font and its colors from th
 from __future__ import annotations
 
 import json
+import re
 import shlex
 from pathlib import Path
 
@@ -32,11 +33,22 @@ def project_path(path: Path, root: Path) -> str:
         return path.name
 
 
-def _quote(value: str) -> str:
-    if value.isprintable():
+def _quote(value: str, *, ascii_only: bool = False) -> str:
+    plain = value.isprintable() and (value.isascii() or not ascii_only)
+    if plain and "*/" not in value and "/*" not in value:
         return shlex.quote(value)
-    # A line break would end the comment that holds the command.
-    escaped = value.encode("unicode_escape").decode("ascii").replace("'", "\\'")
+    # A line break, or the end of a block comment, would let the text out of the comment.
+    escaped = "".join(
+        f"\\{char}"
+        if char in "\\'"
+        else char
+        if char.isprintable() and (char.isascii() or not ascii_only)
+        else f"\\x{ord(char):02x}"
+        if ord(char) < 0x80
+        else f"\\U{ord(char):08x}"
+        for char in value
+    )
+    escaped = escaped.replace("*/", "*\\x2f").replace("/*", "\\x2f*")
     return f"$'{escaped}'"
 
 
@@ -78,10 +90,14 @@ def eject_command(
         root = project_root(given[0][1])
         options += [(name, project_path(path, root)) for name, path in given]
 
-    pieces = [name if value is None else f"{name} {_quote(value)}" for name, value in options]
+    def quote(value: str) -> str:
+        # Microsoft's compiler reads a header in the local code page.
+        return _quote(value, ascii_only=output_format == "c")
+
+    pieces = [name if value is None else f"{name} {quote(value)}" for name, value in options]
     if wordmark.startswith("-"):
-        return ["logolith eject", *pieces, f"-- {_quote(wordmark)}"]
-    return [f"logolith eject {_quote(wordmark)}", *pieces]
+        return ["logolith eject", *pieces, f"-- {quote(wordmark)}"]
+    return [f"logolith eject {quote(wordmark)}", *pieces]
 
 
 def _wrap(pieces: list[str]) -> list[str]:
@@ -95,22 +111,40 @@ def _wrap(pieces: list[str]) -> list[str]:
     return lines
 
 
-def stamp(source: str, command: list[str], *, comment: str | None) -> str:
-    """Add the version and the command below the first line of an exported file.
+def install_command(version: str) -> str:
+    """How to get that version. A development one is not on PyPI, so it is not pinned."""
+    published = re.fullmatch(r"[0-9]+(\.[0-9]+)*", version) and version != "0.0.0"
+    return f"pipx install logolith=={version}" if published else "pipx install logolith"
 
-    `comment` starts a comment in its language. JSON has none, so it gets two fields.
+
+def stamp(source: str, command: list[str], *, comment: str | None) -> str:
+    """Add the version and both commands below the first line of an exported file.
+
+    `comment` starts a comment in its language: "/*" writes a block, because in C a line
+    comment that ends in a backslash continues on the next line. JSON has no comments, so it
+    gets three fields.
     """
     version = __version__.partition("+")[0]
     if comment is None:
-        fields = {"logolith": version, "command": " ".join(command)}
+        fields = {
+            "logolith": version,
+            "install": install_command(version),
+            "command": " ".join(command),
+        }
         added = "".join(
             f"  {json.dumps(name)}: {json.dumps(value, ensure_ascii=False)},\n"
             for name, value in fields.items()
         )
         return source.replace("{\n", "{\n" + added, 1)
-    header = [f"Version {version}. To generate it again, run from the project root:"]
+    header = [
+        f"Version {version}. To install it: {install_command(version)}",
+        "To generate this file again, run in Bash from the project root:",
+    ]
     header += [f"  {line}" for line in _wrap(command)]
     first, _, rest = source.partition("\n")
+    if comment == "/*":
+        block = [f"/* {header[0]}", *(f" * {line}" for line in header[1:]), " */"]
+        return "\n".join([first, *block, rest])
     return "\n".join([first, *(f"{comment} {line}" for line in header), rest])
 
 

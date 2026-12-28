@@ -1,5 +1,6 @@
 # Generated with logolith: https://github.com/alejandro-meza/logolith
-# Version 0.4.0. To generate it again, run from the project root:
+# Version 0.4.0. To install it: pipx install logolith==0.4.0
+# To generate this file again, run in Bash from the project root:
 #   logolith eject logolith --package logolith --font dos_rebel --mode diagonal \
 #       --colors '#ea580c,#79745f,#0891b2' -o logolith/logo/__init__.py \
 #       --resource-out logolith/logo/logo.txt --readme-out logolith/logo/README.md

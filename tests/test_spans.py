@@ -7,12 +7,20 @@ import sys
 from pathlib import Path
 
 import pytest
-from native_export import COLORS, HARD_FONTS, URL, assert_same_export, eject, expected_lines
+from native_export import (
+    COLORS,
+    HARD_FONTS,
+    HARD_LINES,
+    URL,
+    assert_same_export,
+    eject,
+    expected_lines,
+)
 from rich.cells import cell_len
 from rich.color import Color, ColorSystem
 from typer.testing import CliRunner
 
-from logolith import art, colorize, spans
+from logolith import art, colorize, json_export, spans
 from logolith.cli import app
 
 runner = CliRunner()
@@ -64,7 +72,9 @@ def test_json_carries_the_art_and_its_colors(tmp_path, mode):
     assert result.exit_code == 0, result.output
     document = json.loads((tmp_path / "logo.json").read_text(encoding="utf-8"))
     lines = document.pop("lines")
-    assert document.pop("logolith") and document.pop("command").startswith("logolith eject demo")
+    assert document.pop("logolith")
+    assert document.pop("install").startswith("pipx install logolith")
+    assert document.pop("command").startswith("logolith eject demo")
     assert document == {"version": 1, "generator": URL, "mode": mode, "colors": COLORS, "width": 28}
     assert lines == [
         [{"text": s.text, "rgb": list(s.rgb), "ansi256": s.ansi256} for s in line]
@@ -72,6 +82,13 @@ def test_json_carries_the_art_and_its_colors(tmp_path, mode):
     ]
     rebuilt = "\n".join("".join(span["text"] for span in line) for line in lines)
     assert rebuilt == art.render("demo", "slant")
+
+
+def test_json_keeps_the_hard_characters():
+    document = json.loads(json_export.build_module(HARD_LINES, mode="zones", colors=COLORS))
+    assert [[s["text"] for s in line] for line in document["lines"]] == [
+        [s.text for s in line] for line in HARD_LINES
+    ]
 
 
 def test_json_goes_alone_to_standard_output():
@@ -129,3 +146,10 @@ def test_width_counts_terminal_columns(font):
 def test_wide_characters_count_twice():
     logo = art.render("demo", "wideterm")
     assert spans.width(spans.split(logo, COLORS, "diagonal")) == 2 * max(map(len, logo.split("\n")))
+
+
+def test_width_does_not_depend_on_where_the_colors_change():
+    family = "a\U0001f469\u200d\U0001f4bbb"
+    whole = [[spans.Span(family, (0, 0, 0), 16)]]
+    split = [[spans.Span(char, (0, 0, 0), 16) for char in family]]
+    assert spans.width(whole) == spans.width(split) == cell_len(family)

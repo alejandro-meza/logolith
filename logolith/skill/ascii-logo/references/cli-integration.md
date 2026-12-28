@@ -65,7 +65,7 @@ It already prints nothing outside a terminal, with `NO_COLOR` or with `TERM=dumb
 the width: compare it with `tput cols` before calling it if the logo is wide. Install `logo.txt`
 next to `logo.sh`.
 
-## Rust, JavaScript, TypeScript and Go
+## Rust, JavaScript, TypeScript, Go, C, C++, C# and PowerShell
 
 The generated file carries the art and its colors: it does not read `logo.txt`, and to change the
 logo you export again. Call its function once, at startup:
@@ -75,11 +75,28 @@ logo you export again. Call its function once, at startup:
 | `rust` | `logo::print_logo()` | `logo::LINES` |
 | `javascript`, `typescript` | `printLogo()` | `lines` |
 | `go` | `logo.Print()` | `logo.Lines` |
+| `c` | `logo_print()` | `logo_lines`, `LOGO_WIDTH` |
+| `csharp` | `Logo.Print()` | `Logo.Lines`, `Logo.Width` |
+| `powershell` | `Show-Logo` | `Get-Logo` (`Width` and `Lines`) |
 
 It prints nothing outside a terminal, with `NO_COLOR`, with `TERM=dumb` or in the classic Windows
-console. It does not check the width: compare the exported `WIDTH`, `width` or `Width` with the terminal. If the CLI draws its own screen, use the data instead: lines
-of spans with their text, 24-bit color and 256-color index. The `README.md` written by
-`--readme-out` has examples of both.
+console. It does not check the width: compare the exported width (`WIDTH`, `width`, `Width`,
+`LOGO_WIDTH` or `(Get-Logo).Width`) with the terminal. If the CLI draws its own screen, use the data
+instead: lines of spans with their text, 24-bit color and 256-color index. The `README.md` written
+by `--readme-out` has examples of both.
+
+- **C and C++:** `--format c` writes `logo.h`. Define `LOGO_IMPLEMENTATION` in exactly one `.c` or
+  `.cpp` file before including it. `logo_write(FILE *out, int truecolor)` writes to a `FILE *`
+  without checking the terminal or the environment. Minimum: C99 or C++11.
+- **C#:** `--format csharp` writes `Logo.cs`. Copy it into a .NET 8 or later project (C# 9 or later);
+  prefer .NET 10 for new projects because .NET 8 support ended in November 2026. `Logo` is
+  `internal static` in the global namespace. Its spans have `Text`, `R`, `G`, `B` and `Ansi256`.
+- **PowerShell:** `--format powershell` writes `logo.ps1` in UTF-8 with BOM. Keep the BOM for
+  Windows PowerShell 5.1. Dot-source it (`. ./logo/logo.ps1`) and call `Show-Logo`: it uses
+  `Write-Host` and adds nothing to the output stream. Spans from `Get-Logo` have `Text`, `Rgb`
+  (three components) and `Ansi256`.
+- **Windows:** `logo_print`, `Logo.Print` and `Show-Logo` handle UTF-8 on Windows consoles. C and C#
+  restore the previous output code page after printing.
 
 ## Other languages
 
@@ -98,8 +115,8 @@ subcommand.
 
 ## Changing an existing logo
 
-- **Find out how it was made:** since logolith 0.5.0, the generated file starts with the exact
-  `logolith eject` command (in JSON, the `command` field). Without it, look for the font by
+- **Find out how it was made:** since logolith 0.5.0, the generated file starts with the version,
+  how to install it and the exact `logolith eject` command (in JSON, the `command` field). Without it, look for the font by
   comparing `logo.txt` with `logolith gen`, and for the colors in the code.
 - **Update it to a new version of logolith:** run that command from the project root.
 - **Colors, font or mode:** show variants with `sheet`, starting from the font and the colors of

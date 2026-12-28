@@ -8,10 +8,22 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Added
 
-- Every exported file records the logolith version and the exact `eject` command that generated it,
-  to update the logo or to try variants without guessing its font and colors. It has every choice
-  explicit, also for logos exported from the wizard or from a manifest. In JSON they are the
-  `logolith` and `command` fields.
+- Every exported file records the logolith version, how to install it and the exact `eject` command
+  that generated the file, to update the logo or to try variants without guessing its font and
+  colors. It has every choice explicit, also for logos exported from the wizard or from a manifest. In JSON they are the
+  `logolith`, `install` and `command` fields.
+- `logolith eject --format c` exports a single header for C99 and C++11 with `logo_print()`,
+  `logo_write(FILE *, int)`, `logo_lines` and `LOGO_WIDTH`. It compiles once with
+  `LOGO_IMPLEMENTATION` and needs no packages.
+- `logolith eject --format csharp` exports `Logo.cs` for .NET 8 or later (C# 9 or later) with
+  `Logo.Print()`, `Logo.Lines` and `Logo.Width`.
+- `logolith eject --format powershell` exports `logo.ps1` in UTF-8 with BOM for Windows
+  PowerShell 5.1 and PowerShell 7.4 or later, with `Show-Logo` and `Get-Logo`. All three formats
+  support every gradient mode and carry the colors already calculated.
+
+### Fixed
+
+- The width exported with a logo is right when a compound emoji has more than one color.
 
 ## [0.4.0] — 2026-12-28
 

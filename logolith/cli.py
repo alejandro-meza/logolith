@@ -32,11 +32,14 @@ from . import (
     __version__,
     art,
     bash_scaffold,
+    c_scaffold,
     colorize,
+    csharp_scaffold,
     go_scaffold,
     i18n,
     js_scaffold,
     json_export,
+    powershell_scaffold,
     provenance,
     rust_scaffold,
     scaffold,
@@ -77,6 +80,9 @@ class EjectFormat(str, Enum):
     javascript = "javascript"
     typescript = "typescript"
     go = "go"
+    c = "c"
+    csharp = "csharp"
+    powershell = "powershell"
     json = "json"
 
 
@@ -90,6 +96,7 @@ class SpanFormat(NamedTuple):
     function: str | None
     #: How a comment starts, or None if the format has no comments.
     comment: str | None = "//"
+    encoding: str = "utf-8"
 
 
 SPAN_FORMATS = {
@@ -105,6 +112,20 @@ SPAN_FORMATS = {
         "printLogo()",
     ),
     EjectFormat.go: SpanFormat(go_scaffold.build_module, go_scaffold.build_readme, "logo.Print()"),
+    EjectFormat.c: SpanFormat(
+        c_scaffold.build_module, c_scaffold.build_readme, "logo_print()", comment="/*"
+    ),
+    EjectFormat.csharp: SpanFormat(
+        csharp_scaffold.build_module, csharp_scaffold.build_readme, "Logo.Print()"
+    ),
+    EjectFormat.powershell: SpanFormat(
+        powershell_scaffold.build_module,
+        powershell_scaffold.build_readme,
+        "Show-Logo",
+        comment="#",
+        # Windows PowerShell 5.1 reads a file without a byte order mark in the local code page.
+        encoding="utf-8-sig",
+    ),
     EjectFormat.json: SpanFormat(json_export.build_module, json_export.build_readme, None, None),
 }
 
@@ -429,7 +450,8 @@ def eject(
 
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(source, encoding="utf-8", newline=newline)
+        encoding = span_format.encoding if span_format else "utf-8"
+        output.write_text(source, encoding=encoding, newline=newline)
         if span_format:
             _done("cli.file_written", path=output)
             if span_format.function:
@@ -449,7 +471,7 @@ def eject(
     if not output and span_format:
         # These files are always UTF-8, whatever the encoding of the terminal or the pipe.
         sys.stdout.flush()
-        sys.stdout.buffer.write(source.encode())
+        sys.stdout.buffer.write(source.encode(span_format.encoding))
         sys.stdout.buffer.flush()
     elif not output:
         sys.stdout.write(source)

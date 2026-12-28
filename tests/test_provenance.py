@@ -1,8 +1,11 @@
 """The version and the command that every exported file records."""
 
 import json
+import os
 import re
 import shlex
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -21,6 +24,9 @@ FORMATS = {
     "javascript": ("src/logo/index.js", [], "//"),
     "typescript": ("src/logo/index.ts", [], "//"),
     "go": ("internal/logo/logo.go", [], "//"),
+    "c": ("src/logo.h", [], " *"),
+    "csharp": ("Logo/Logo.cs", [], "//"),
+    "powershell": ("logo/logo.ps1", [], "#"),
     "json": ("logo.json", [], None),
 }
 
@@ -30,7 +36,9 @@ def recorded_command(source: str, comment: str | None) -> str:
     if comment is None:
         return json.loads(source)["command"]
     lines = re.findall(
-        rf"^{comment}   (.*)$", source.split("run from the project root:\n")[1], re.M
+        rf"^{re.escape(comment)}   (.*)$",
+        source.split("run in Bash from the project root:\n")[1],
+        re.M,
     )
     return "\n".join(lines)
 
@@ -105,7 +113,10 @@ def test_paths_start_at_the_root_of_the_project(repository, monkeypatch):
     assert str(repository.parent) not in source
 
 
-@pytest.mark.parametrize("wordmark", ["a\nimport os", "a'\n// x", "\u2028b", "--demo"])
+STRANGE = ["a\nimport os", "a'\n// x\\", "\u2028b\u00e9", "--demo", "a*/b/*c", "\U0001f600\x01"]
+
+
+@pytest.mark.parametrize("wordmark", STRANGE)
 def test_a_strange_text_stays_inside_the_comment(wordmark):
     command = provenance.eject_command(wordmark, font="slant", mode="zones", colors=["#2563eb"])
     stamped = provenance.stamp("first\nrest\n", command, comment="#").splitlines()
@@ -113,7 +124,54 @@ def test_a_strange_text_stays_inside_the_comment(wordmark):
     assert all(line.startswith("# ") for line in stamped[1:-1])
 
 
+@pytest.mark.parametrize("wordmark", STRANGE)
+def test_a_strange_text_stays_inside_a_block_comment(wordmark):
+    command = provenance.eject_command(wordmark, font="slant", mode="zones", colors=["#2563eb"])
+    stamped = provenance.stamp("first\nrest\n", command, comment="/*")
+    assert stamped.count("/*") == stamped.count("*/") == 1
+    assert stamped.endswith(" */\nrest\n")
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="needs Bash")
+@pytest.mark.parametrize("wordmark", STRANGE)
+def test_bash_reads_a_strange_text_back(wordmark):
+    command = provenance.eject_command(wordmark, font="slant", mode="zones", colors=["#2563eb"])
+    code = "logolith() { printf '%s\\0' \"$@\"; }; " + " ".join(command)
+    env = {"PATH": os.environ["PATH"], "LC_ALL": "C.UTF-8"}
+    result = subprocess.run(["bash", "-c", code], env=env, capture_output=True, check=True)
+    assert wordmark in result.stdout.decode().split("\0")
+
+
 def test_a_text_that_looks_like_an_option_can_be_run_again():
     args = ["eject", "--format", "json", "--colors", "#2563eb", "--", "--demo"]
     source = runner.invoke(app, args).stdout
     assert runner.invoke(app, arguments(json.loads(source)["command"])).stdout == source
+
+
+@pytest.mark.parametrize(
+    ("version", "command"),
+    [
+        ("0.5.0", "pipx install logolith==0.5.0"),
+        ("0.5.1.dev3", "pipx install logolith"),
+        ("0.0.0", "pipx install logolith"),
+    ],
+)
+def test_only_a_published_version_is_pinned(version, command):
+    assert provenance.install_command(version) == command
+
+
+@pytest.mark.parametrize("output_format", FORMATS)
+def test_a_reader_can_find_install_and_repeat_it(output_format):
+    _, extra, _ = FORMATS[output_format]
+    args = ["eject", "demo", "--format", output_format, *extra, "--colors", "#2563eb"]
+    header = "\n".join(runner.invoke(app, args).stdout.splitlines()[:14])
+    version = __version__.partition("+")[0]
+    assert "https://github.com/alejandro-meza/logolith" in header
+    assert version in header
+    assert provenance.install_command(version) in header
+    assert "logolith eject demo" in header
+
+
+def test_the_command_in_a_c_header_is_ascii():
+    args = ["eject", "demo\u00e9\U0001f600", "--format", "c", "--colors", "#2563eb"]
+    assert runner.invoke(app, args).stdout.isascii()

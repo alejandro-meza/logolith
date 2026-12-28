@@ -5,7 +5,8 @@ description: >
   wordmark, lets the user pick font and colors from numbered variants, and integrates the result
   into the CLI's startup as versioned files. Use when the user wants an ASCII logo, banner,
   wordmark, splash or header for a command-line tool; asks for "figlet text", a startup banner or
-  branding for a CLI in Python, Bash, Rust, JavaScript, TypeScript, Go or another language; or wants an app name turned into ASCII art. Also
+  branding for a CLI in Python, Bash, Rust, JavaScript, TypeScript, Go, C, C++, C#, PowerShell or
+  another language; or wants an app name turned into ASCII art. Also
   use to choose or preview figlet fonts and to change the colors of an existing logo.
 ---
 
@@ -108,8 +109,9 @@ logolith eject --format bash --manifest /tmp/my-cli-variants.json --pick 7 \
   -o logo/logo.sh --resource-out logo/logo.txt --readme-out logo/README.md
 ```
 
-For Rust, JavaScript, TypeScript or Go, use that `--format` and write a single file, such as
-`src/logo/mod.rs`, `src/logo/index.js`, `src/logo/index.ts` or `internal/logo/logo.go`:
+For Rust, JavaScript, TypeScript, Go, C/C++, C# or PowerShell, use that `--format` (`c` covers
+both C and C++) and write a single file, such as `src/logo/mod.rs`, `src/logo/index.js`,
+`src/logo/index.ts`, `internal/logo/logo.go`, `src/logo.h`, `Logo/Logo.cs` or `logo/logo.ps1`:
 
 ```bash
 logolith eject --format rust --manifest /tmp/my-cli-variants.json --pick 7 \

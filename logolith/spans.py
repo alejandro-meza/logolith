@@ -67,4 +67,4 @@ def split(logo: str, colors: list[str], mode: str, seed: int = 0) -> list[list[S
 
 def width(lines: list[list[Span]]) -> int:
     """How many terminal columns the art takes up. Some characters take up two."""
-    return max((sum(cell_len(span.text) for span in line) for line in lines), default=0)
+    return max((cell_len("".join(span.text for span in line)) for line in lines), default=0)

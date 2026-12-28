@@ -71,7 +71,7 @@ flowchart TB
         SCAFFOLD["scaffold.py · Python"]
         BASHGEN["bash_scaffold.py · Bash"]
         SPANS["spans.py · resolved colors"]
-        NATIVEGEN["Rust, JS, TS, Go, JSON"]
+        NATIVEGEN["Rust, JS, TS, Go, C, C#, PowerShell, JSON"]
         RUNTIME["runtime.py · render API"]
     end
 
@@ -241,10 +241,18 @@ flowchart TB
     NATIVEGEN: {
       layer: "control",
       title: "Data exports",
-      role: "Write the spans as Rust, JavaScript, TypeScript, Go or JSON. None of them calculates a color.",
-      impl: "logolith.rust_scaffold · js_scaffold · go_scaffold · json_export",
+      role: "Write the spans as Rust, JavaScript, TypeScript, Go, C, C#, PowerShell or JSON. None of them calculates a color.",
+      impl: "logolith.rust_scaffold · js_scaffold · go_scaffold · c_scaffold · csharp_scaffold · powershell_scaffold · json_export",
       status: "artifact generators",
-      refs: ["logolith/rust_scaffold.py", "logolith/js_scaffold.py", "logolith/go_scaffold.py", "logolith/json_export.py"],
+      refs: [
+        "logolith/rust_scaffold.py",
+        "logolith/js_scaffold.py",
+        "logolith/go_scaffold.py",
+        "logolith/c_scaffold.py",
+        "logolith/csharp_scaffold.py",
+        "logolith/powershell_scaffold.py",
+        "logolith/json_export.py",
+      ],
     },
     RUNTIME: {
       layer: "control",
@@ -359,7 +367,7 @@ flowchart TB
     },
     datos: {
       label: "Export to other languages",
-      desc: "With <code>--format rust</code>, <code>javascript</code>, <code>typescript</code>, <code>go</code> or <code>json</code>, the target receives the art with its colors resolved.",
+      desc: "With <code>--format rust</code>, <code>javascript</code>, <code>typescript</code>, <code>go</code>, <code>c</code>, <code>csharp</code>, <code>powershell</code> or <code>json</code>, the target receives the art with its colors resolved.",
       steps: [
         { edge: ["CLI", "EJECT"], text: "<code>eject --format</code> takes the language, font, colors and mode." },
         { edge: ["EJECT", "ART"], text: "Renders the wordmark with the chosen font." },
