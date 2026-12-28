@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from native_export import COLORS, HARD_FONTS, URL, eject, expected_lines
+from rich.cells import cell_len
 from rich.color import Color, ColorSystem
 from typer.testing import CliRunner
 
@@ -63,7 +64,7 @@ def test_json_carries_the_art_and_its_colors(tmp_path, mode):
     assert result.exit_code == 0, result.output
     document = json.loads((tmp_path / "logo.json").read_text(encoding="utf-8"))
     lines = document.pop("lines")
-    assert document == {"version": 1, "generator": URL, "mode": mode, "colors": COLORS}
+    assert document == {"version": 1, "generator": URL, "mode": mode, "colors": COLORS, "width": 28}
     assert lines == [
         [{"text": s.text, "rgb": list(s.rgb), "ansi256": s.ansi256} for s in line]
         for line in expected_lines("slant", mode)
@@ -114,3 +115,15 @@ def test_standard_output_is_utf8_in_any_locale():
     assert result.returncode == 0, result.stderr
     assert b"\r" not in result.stdout
     assert "█" in json.loads(result.stdout.decode("utf-8"))["lines"][0][0]["text"]
+
+
+@pytest.mark.parametrize("font", ["smblock", "ansi_shadow", "wideterm"])
+def test_width_counts_terminal_columns(font):
+    logo = art.render("demo", font)
+    lines = spans.split(logo, COLORS, "diagonal")
+    assert spans.width(lines) == max(cell_len(line) for line in logo.split("\n"))
+
+
+def test_wide_characters_count_twice():
+    logo = art.render("demo", "wideterm")
+    assert spans.width(spans.split(logo, COLORS, "diagonal")) == 2 * max(map(len, logo.split("\n")))

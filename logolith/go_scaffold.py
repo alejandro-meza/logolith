@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .scaffold import PROJECT_URL
-from .spans import Span
+from .spans import Span, width
 
 _ESCAPES = {
     "\\": "\\\\",
@@ -55,6 +55,9 @@ type Span struct {{
 	ANSI256 uint8    // closest index of the 256-color palette
 }}
 
+// Width is the number of terminal columns that the art takes up.
+const Width = {width}
+
 // Lines holds the art from top to bottom, each line as spans from left to right.
 var Lines = [][]Span{{@LINES@}}
 
@@ -96,7 +99,7 @@ README_TEMPLATE = """# ASCII logo
 Generated with [logolith]({project_url}). This directory contains the colored art as a Go
 package, with its colors already resolved:
 
-- `logo.go`: defines `Lines` and `Print()`. Its suggested path is
+- `logo.go`: defines `Lines`, `Width` and `Print()`. Its suggested path is
   `internal/logo/logo.go`, and its package is always `logo`.
 - `logo.txt`, if it was exported: only a readable reference. The program does not read it: the colors belong
   to this exact art, so export the logo again to change it instead of editing `logo.txt`.
@@ -135,7 +138,10 @@ If your program already draws to the terminal, use `Lines` instead of `Print`. E
 is a list of spans from left to right; keep the trailing spaces of `Text`. Each span has
 `Text`, `RGB` (24-bit red, green and blue) and `ANSI256` (256-color palette index). For
 256-color terminals, write `ESC[1;38;5;` followed by `ANSI256` and `m` instead of the
-24-bit sequence.
+24-bit sequence. `Width` is the number of terminal columns that the art takes up.
+
+If you place text next to the logo, note that many fonts end with a line that only has spaces.
+Skip it when drawing if it gets in the way: it is kept because the colors were calculated with it.
 
 ```go
 for _, line := range logo.Lines {
@@ -164,7 +170,7 @@ def build_module(lines: list[list[Span]], *, mode: str, colors: list[str]) -> st
     body = "\n".join(rendered)
     inner = "\n" + body + "\n" if body else ""
     return MODULE_TEMPLATE.format(
-        project_url=PROJECT_URL, mode=mode, colors=", ".join(colors)
+        project_url=PROJECT_URL, width=width(lines), mode=mode, colors=", ".join(colors)
     ).replace("@LINES@", inner)
 
 

@@ -77,7 +77,7 @@ logo you export again. Call its function once, at startup:
 | `go` | `logo.Print()` | `logo.Lines` |
 
 It prints nothing outside a terminal, with `NO_COLOR`, with `TERM=dumb` or in the classic Windows
-console. It does not check the width. If the CLI draws its own screen, use the data instead: lines
+console. It does not check the width: compare the exported `WIDTH`, `width` or `Width` with the terminal. If the CLI draws its own screen, use the data instead: lines
 of spans with their text, 24-bit color and 256-color index. The `README.md` written by
 `--readme-out` has examples of both.
 

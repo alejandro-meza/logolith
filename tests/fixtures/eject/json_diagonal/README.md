@@ -9,6 +9,7 @@ colors belong to this exact art, so export the logo again instead of editing it.
 - `version`: the version of this format, `1`. New fields do not change it.
 - `generator`: the URL of logolith.
 - `mode` and `colors`: the gradient mode and the color stops it was made with.
+- `width`: the terminal columns that the art takes up.
 - `lines`: the lines of the art, from top to bottom. Each line is a list of spans, from left to
   right:
   - `text`: consecutive characters that share a color. Keep the trailing spaces.
@@ -22,6 +23,9 @@ For each line, write every span in bold with its color, then reset the style and
 - 24-bit color: `ESC[1;38;2;<red>;<green>;<blue>m<text>`
 - 256 colors: `ESC[1;38;5;<ansi256>m<text>`
 - end of the line: `ESC[0m`
+
+If you place text next to the logo, note that many fonts end with a line that only has spaces.
+Skip it when drawing if it gets in the way: it is kept because the colors were calculated with it.
 
 Use 24-bit color when `COLORTERM` is `truecolor` or `24bit`, or when `WT_SESSION` is not empty.
 Print the logo once, at startup, and print nothing when:

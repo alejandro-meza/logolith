@@ -7,7 +7,7 @@ only formats escape sequences and never computes a gradient of its own.
 from __future__ import annotations
 
 from .scaffold import PROJECT_URL
-from .spans import Span
+from .spans import Span, width
 
 MODULE_TEMPLATE = r"""// Generated with logolith: {project_url}
 //! Logo in "{mode}" mode with stops {stops}, with its colors already resolved.
@@ -24,6 +24,9 @@ pub struct Span {{
     /// Closest color of the 256-color palette.
     pub ansi256: u8,
 }}
+
+/// Terminal columns that the art takes up.
+pub const WIDTH: usize = {width};
 
 /// The colored art, one slice of spans per line. Draw it bold.
 #[rustfmt::skip]
@@ -94,9 +97,9 @@ a style reset. It uses no `unsafe` and needs no dependencies.
 ## Drawing it yourself
 
 `LINES` holds one slice of `Span` per line, and each span has `text`, `rgb` (`(u8, u8, u8)`)
-and `ansi256` (`u8`). The module carries `#![allow(dead_code)]`, so using only `LINES` or
-only `print_logo` compiles without warnings. To draw the art with your own escapes or
-renderer:
+and `ansi256` (`u8`). `WIDTH` is the number of terminal columns that the art takes up.
+The module carries `#![allow(dead_code)]`, so using only `LINES` or only `print_logo`
+compiles without warnings. To draw the art with your own escapes or renderer:
 
 ```rust
 mod logo;
@@ -111,6 +114,9 @@ fn main() {{
     }}
 }}
 ```
+
+If you place text next to the logo, note that many fonts end with a line that only has spaces.
+Skip it when drawing if it gets in the way: it is kept because the colors were calculated with it.
 
 ## Reference file and updates
 
@@ -167,6 +173,7 @@ def build_module(lines: list[list[Span]], *, mode: str, colors: list[str]) -> st
         project_url=PROJECT_URL,
         mode=mode,
         stops=", ".join(colors),
+        width=width(lines),
         table="\n".join(rows),
     )
 

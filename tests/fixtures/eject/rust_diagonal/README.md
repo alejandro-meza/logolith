@@ -26,9 +26,9 @@ a style reset. It uses no `unsafe` and needs no dependencies.
 ## Drawing it yourself
 
 `LINES` holds one slice of `Span` per line, and each span has `text`, `rgb` (`(u8, u8, u8)`)
-and `ansi256` (`u8`). The module carries `#![allow(dead_code)]`, so using only `LINES` or
-only `print_logo` compiles without warnings. To draw the art with your own escapes or
-renderer:
+and `ansi256` (`u8`). `WIDTH` is the number of terminal columns that the art takes up.
+The module carries `#![allow(dead_code)]`, so using only `LINES` or only `print_logo`
+compiles without warnings. To draw the art with your own escapes or renderer:
 
 ```rust
 mod logo;
@@ -43,6 +43,9 @@ fn main() {
     }
 }
 ```
+
+If you place text next to the logo, note that many fonts end with a line that only has spaces.
+Skip it when drawing if it gets in the way: it is kept because the colors were calculated with it.
 
 ## Reference file and updates
 

@@ -14,6 +14,9 @@ pub struct Span {
     pub ansi256: u8,
 }
 
+/// Terminal columns that the art takes up.
+pub const WIDTH: usize = 13;
+
 /// The colored art, one slice of spans per line. Draw it bold.
 #[rustfmt::skip]
 pub const LINES: &[&[Span]] = &[

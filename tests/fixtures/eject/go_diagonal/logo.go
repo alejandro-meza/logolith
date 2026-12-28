@@ -17,6 +17,9 @@ type Span struct {
 	ANSI256 uint8    // closest index of the 256-color palette
 }
 
+// Width is the number of terminal columns that the art takes up.
+const Width = 13
+
 // Lines holds the art from top to bottom, each line as spans from left to right.
 var Lines = [][]Span{
 	{

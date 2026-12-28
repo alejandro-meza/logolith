@@ -3,7 +3,7 @@
 Generated with [logolith](https://github.com/alejandro-meza/logolith). This directory contains the colored logo as
 an ES module for JavaScript, with its colors already resolved:
 
-- `src/logo/index.js`: exports `lines` and `printLogo()`, plus the `Span` type (JSDoc typedef).
+- `src/logo/index.js`: exports `lines`, `width` and `printLogo()`, plus the `Span` type (JSDoc typedef).
 - `logo.txt`, if it was exported: only a readable reference of the art. The program does not read it, and the
   colors belong to this exact art: to change the logo, export it again with logolith instead
   of editing `logo.txt` or the table in `src/logo/index.js`.
@@ -29,7 +29,7 @@ printLogo();
 `lines` holds the lines from top to bottom; each line is a list of spans from left to right.
 Joining the `text` of a line's spans gives the exact art of that line, trailing spaces
 included. Each span also carries `rgb` (`[red, green, blue]`, 0-255) and `ansi256` (its closest
-256-color index):
+256-color index). `width` is the number of terminal columns that the art takes up.
 
 ```js
 import process from "node:process";
@@ -44,6 +44,9 @@ for (const line of lines) {
   process.stdout.write(`${row}\x1b[0m\n`);
 }
 ```
+
+If you place text next to the logo, note that many fonts end with a line that only has spaces.
+Skip it when drawing if it gets in the way: it is kept because the colors were calculated with it.
 
 ## When nothing is printed
 

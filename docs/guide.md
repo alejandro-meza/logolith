@@ -169,6 +169,8 @@ its colors:
 
 - **Data:** each line is a list of spans with their text, their 24-bit color and the closest one
   of the 256-color palette. Use it if your CLI draws its own screen.
+  The width of the logo in terminal columns is in `WIDTH` (Rust), `width` (JavaScript and
+  TypeScript) and `Width` (Go).
 - **Colors:** 24-bit if `COLORTERM` is `truecolor` or `24bit`, or if `WT_SESSION` is not
   empty, as in Windows Terminal; otherwise, the 256-color palette.
 - **No color:** the function prints nothing if the output is not a terminal, if `NO_COLOR` is not
@@ -192,6 +194,7 @@ logolith eject "mi-cli" --format json --colors '#2563eb,#0f766e' -o logo.json
   "generator": "https://github.com/alejandro-meza/logolith",
   "mode": "zones",
   "colors": ["#2563eb", "#0f766e"],
+  "width": 31,
   "lines": [
     [{"text": "   ____ ___", "rgb": [37, 99, 235], "ansi256": 26}]
   ]

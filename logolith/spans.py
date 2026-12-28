@@ -12,6 +12,7 @@ from functools import cache
 from itertools import groupby
 from typing import NamedTuple
 
+from rich.cells import cell_len
 from rich.color import Color, ColorSystem
 
 from . import colorize
@@ -62,3 +63,8 @@ def split(logo: str, colors: list[str], mode: str, seed: int = 0) -> list[list[S
         )
         offset += len(line) + 1
     return lines
+
+
+def width(lines: list[list[Span]]) -> int:
+    """How many terminal columns the art takes up. Some characters take up two."""
+    return max((sum(cell_len(span.text) for span in line) for line in lines), default=0)

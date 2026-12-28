@@ -11,10 +11,20 @@ from pathlib import Path
 import pytest
 from native_export import expected_lines, expected_output, require_tool, run_program, type_roots
 
+from logolith import spans
+
 EXAMPLES = Path(__file__).parent / "fixtures" / "eject"
 EXECUTABLE = "logo-example.exe" if sys.platform == "win32" else "logo-example"
 #: Node does not start on Windows without it.
 SYSTEM = {name: os.environ[name] for name in ("SYSTEMROOT",) if name in os.environ}
+
+#: Prints the logo, or its width when there is an argument.
+NODE_MAIN = """import process from "node:process";
+import {{ printLogo, width }} from "./{module}";
+
+if (process.argv.length > 2) process.stdout.write(String(width));
+else printLogo();
+"""
 
 
 def build(command: list[str], cwd: Path) -> None:
@@ -26,7 +36,11 @@ def build_rust(directory: Path) -> list[str]:
     compiler = require_tool("rustc")
     (directory / "logo").mkdir()
     shutil.copy(EXAMPLES / "rust_diagonal" / "mod.rs", directory / "logo")
-    (directory / "main.rs").write_text("mod logo;\n\nfn main() {\n    logo::print_logo();\n}\n")
+    (directory / "main.rs").write_text(
+        "mod logo;\n\nfn main() {\n    if std::env::args().len() > 1 {\n"
+        '        print!("{}", logo::WIDTH);\n'
+        "    } else {\n        logo::print_logo();\n    }\n}\n"
+    )
     build([compiler, "--edition", "2021", "-D", "warnings", "main.rs", "-o", EXECUTABLE], directory)
     return [str(directory / EXECUTABLE)]
 
@@ -34,9 +48,7 @@ def build_rust(directory: Path) -> list[str]:
 def build_javascript(directory: Path) -> list[str]:
     node = require_tool("node")
     shutil.copy(EXAMPLES / "javascript_diagonal" / "index.js", directory / "index.mjs")
-    (directory / "main.mjs").write_text(
-        'import { printLogo } from "./index.mjs";\n\nprintLogo();\n'
-    )
+    (directory / "main.mjs").write_text(NODE_MAIN.format(module="index.mjs"))
     return [node, "main.mjs"]
 
 
@@ -44,7 +56,7 @@ def build_typescript(directory: Path) -> list[str]:
     node, tsc = require_tool("node"), require_tool("tsc")
     shutil.copy(EXAMPLES / "typescript_diagonal" / "index.ts", directory)
     (directory / "package.json").write_text('{"type": "module"}\n')
-    (directory / "main.ts").write_text('import { printLogo } from "./index.js";\n\nprintLogo();\n')
+    (directory / "main.ts").write_text(NODE_MAIN.format(module="index.js"))
     options = ["--strict", "--module", "nodenext", "--target", "es2022", "--rootDir", "."]
     options += ["--typeRoots", type_roots(tsc), "--types", "node", "--outDir", "."]
     build([tsc, *options, "main.ts"], directory)
@@ -57,7 +69,9 @@ def build_go(directory: Path) -> list[str]:
     shutil.copy(EXAMPLES / "go_diagonal" / "logo.go", directory / "logo")
     (directory / "go.mod").write_text("module example\n\ngo 1.21\n")
     (directory / "main.go").write_text(
-        'package main\n\nimport "example/logo"\n\nfunc main() {\n\tlogo.Print()\n}\n'
+        'package main\n\nimport (\n\t"example/logo"\n\t"fmt"\n\t"os"\n)\n\n'
+        "func main() {\n\tif len(os.Args) > 1 {\n\t\tfmt.Print(logo.Width)\n"
+        "\t} else {\n\t\tlogo.Print()\n\t}\n}\n"
     )
     build([go, "build", "-o", EXECUTABLE, "."], directory)
     return [str(directory / EXECUTABLE)]
@@ -67,6 +81,13 @@ def build_go(directory: Path) -> list[str]:
 def example(request, tmp_path_factory):
     directory = tmp_path_factory.mktemp("example")
     return request.param(directory), directory
+
+
+@pytest.mark.toolchain
+def test_example_knows_its_width(example):
+    command, directory = example
+    actual = run_program([*command, "width"], directory, SYSTEM, terminal=False)
+    assert actual == (0, str(spans.width(expected_lines())).encode(), b"")
 
 
 @pytest.mark.toolchain

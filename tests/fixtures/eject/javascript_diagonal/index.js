@@ -3,6 +3,9 @@ import process from "node:process";
 
 /** @typedef {{ readonly text: string, readonly rgb: readonly [number, number, number], readonly ansi256: number }} Span */
 
+/** Terminal columns that the art takes up. */
+export const width = 13;
+
 /** @type {readonly (readonly Span[])[]} */
 // prettier-ignore
 export const lines = [

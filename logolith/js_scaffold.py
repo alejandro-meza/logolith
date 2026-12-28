@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .scaffold import PROJECT_URL
-from .spans import Span
+from .spans import Span, width
 
 _TARGETS = {
     False: ("src/logo/index.js", "JavaScript", "js", "JSDoc typedef"),
@@ -51,7 +51,7 @@ README_TEMPLATE = r"""# ASCII logo
 Generated with [logolith](__PROJECT_URL__). This directory contains the colored logo as
 an ES module for __LANG__, with its colors already resolved:
 
-- `__TARGET__`: exports `lines` and `printLogo()`, plus the `Span` type (__SPAN_KIND__).
+- `__TARGET__`: exports `lines`, `width` and `printLogo()`, plus the `Span` type (__SPAN_KIND__).
 - `logo.txt`, if it was exported: only a readable reference of the art. The program does not read it, and the
   colors belong to this exact art: to change the logo, export it again with logolith instead
   of editing `logo.txt` or the table in `__TARGET__`.
@@ -77,7 +77,7 @@ __RUN__## Drawing it yourself
 `lines` holds the lines from top to bottom; each line is a list of spans from left to right.
 Joining the `text` of a line's spans gives the exact art of that line, trailing spaces
 included. Each span also carries `rgb` (`[red, green, blue]`, 0-255) and `ansi256` (its closest
-256-color index):
+256-color index). `width` is the number of terminal columns that the art takes up.
 
 ```__FENCE__
 import process from "node:process";
@@ -92,6 +92,9 @@ for (const line of lines) {
   process.stdout.write(`${row}\x1b[0m\n`);
 }
 ```
+
+If you place text next to the logo, note that many fonts end with a line that only has spaces.
+Skip it when drawing if it gets in the way: it is kept because the colors were calculated with it.
 
 ## When nothing is printed
 
@@ -170,6 +173,7 @@ def build_module(
         f"// Generated with logolith: {PROJECT_URL}\n"
         'import process from "node:process";\n\n'
         f"{span_type}\n\n"
+        f"/** Terminal columns that the art takes up. */\nexport const width = {width(lines)};\n\n"
         f"{prettier_ignore}{declaration}\n{art}\n];\n\n"
         f"{function}"
     )
