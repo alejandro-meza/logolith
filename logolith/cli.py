@@ -19,7 +19,9 @@ import sys
 from collections import Counter
 from collections.abc import Callable
 from enum import Enum
+from functools import partial
 from pathlib import Path
+from typing import NamedTuple
 
 import typer
 from rich import box
@@ -31,11 +33,16 @@ from . import (
     art,
     bash_scaffold,
     colorize,
+    go_scaffold,
     i18n,
+    js_scaffold,
+    json_export,
+    rust_scaffold,
     scaffold,
     settings,
     sheet,
     skillinstall,
+    spans,
 )
 from . import palettes as palettes_mod
 from .art import DEFAULT_FONTS, FontNotFound
@@ -65,6 +72,38 @@ app.add_typer(skill_app, name="skill")
 class EjectFormat(str, Enum):
     python = "python"
     bash = "bash"
+    rust = "rust"
+    javascript = "javascript"
+    typescript = "typescript"
+    go = "go"
+    json = "json"
+
+
+class SpanFormat(NamedTuple):
+    """How to export to a language that receives the art with its colors resolved."""
+
+    #: Receives the lines of `spans.split`, with `mode` and `colors` as keywords.
+    build_module: Callable[..., str]
+    build_readme: Callable[[], str]
+    #: The function to call at startup, or None if the export is only data.
+    function: str | None
+
+
+SPAN_FORMATS = {
+    EjectFormat.rust: SpanFormat(
+        rust_scaffold.build_module, rust_scaffold.build_readme, "logo::print_logo()"
+    ),
+    EjectFormat.javascript: SpanFormat(
+        js_scaffold.build_module, js_scaffold.build_readme, "printLogo()"
+    ),
+    EjectFormat.typescript: SpanFormat(
+        partial(js_scaffold.build_module, typescript=True),
+        partial(js_scaffold.build_readme, typescript=True),
+        "printLogo()",
+    ),
+    EjectFormat.go: SpanFormat(go_scaffold.build_module, go_scaffold.build_readme, "logo.Print()"),
+    EjectFormat.json: SpanFormat(json_export.build_module, json_export.build_readme, None),
+}
 
 
 Agent = Enum("Agent", {name: name for name in skillinstall.AGENT_DIRS}, type=str)
@@ -259,12 +298,12 @@ def eject(
     output_format: EjectFormat = typer.Option(
         EjectFormat.python,
         "--format",
-        help="What to generate: a Python module with Rich or a Bash script.",
+        help="Language of the generated file, or json for data that any language can read.",
     ),
     package: str | None = typer.Option(
         None,
         "--package",
-        help="Target Python package, for importlib.resources. Required except with --format bash.",
+        help="Target Python package, for importlib.resources. Required by the python format.",
     ),
     manifest: Path | None = typer.Option(None, "--manifest", help="Manifest written by 'sheet'."),
     pick: int | None = typer.Option(
@@ -285,7 +324,7 @@ def eject(
         None, "--resource-out", help="Also write the art's .txt to this path."
     ),
     output: Path | None = typer.Option(
-        None, "--output", "-o", help="Path of the module or script (default: stdout)."
+        None, "--output", "-o", help="Path of the generated file (default: stdout)."
     ),
     readme_out: Path | None = typer.Option(
         None, "--readme-out", help="Also write README.md with the integration guide."
@@ -294,9 +333,10 @@ def eject(
         False, "--runtime", help="Allow changing font and mode with logolith as an optional extra."
     ),
 ) -> None:
-    """Generate the integration module or script, with the coloring already embedded."""
+    """Generate the integration file, with the coloring already embedded."""
     to_bash = output_format is EjectFormat.bash
-    if to_bash:
+    span_format = SPAN_FORMATS.get(output_format)
+    if output_format is not EjectFormat.python:
         python_only = {
             "--package": package is not None,
             "--resource-rel": resource_rel is not None,
@@ -304,7 +344,7 @@ def eject(
         }
         used = [name for name, given in python_only.items() if given]
         if used:
-            _fail(t("cli.python_only_options", options=", ".join(used)))
+            _fail(t("cli.python_only_options", options=", ".join(used), format=output_format.value))
     elif package is None:
         raise typer.BadParameter(t("cli.package_needed"), param_hint="--package")
     resource_rel = resource_rel or "logo/logo.txt"
@@ -340,6 +380,10 @@ def eject(
         if to_bash:
             source = bash_scaffold.build_script(logo, colors=stops)
             guide = bash_scaffold.build_readme()
+        elif span_format:
+            lines = spans.split(logo, stops, mode, seed)
+            source = span_format.build_module(lines, mode=mode, colors=stops)
+            guide = span_format.build_readme()
         else:
             source = scaffold.build_module(
                 logo,
@@ -356,15 +400,23 @@ def eject(
     except (FontNotFound, ValueError) as exc:
         _fail(str(exc))
 
+    # Formatters and linters of the target project expect the same line ending everywhere.
+    newline = "\n" if span_format else None
     if resource_out:
         resource_out.parent.mkdir(parents=True, exist_ok=True)
-        resource_out.write_text(logo + "\n", encoding="utf-8")
+        resource_out.write_text(logo + "\n", encoding="utf-8", newline=newline)
         _done("cli.art_written", path=resource_out)
 
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(source, encoding="utf-8")
-        if to_bash:
+        output.write_text(source, encoding="utf-8", newline=newline)
+        if span_format:
+            _done("cli.file_written", path=output)
+            if span_format.function:
+                error_console.print(t("cli.function_next", function=span_format.function))
+            else:
+                error_console.print(t("cli.data_next"))
+        elif to_bash:
             _done("cli.script_written", path=output)
             error_console.print(t("cli.script_next"))
         else:
@@ -372,9 +424,14 @@ def eject(
             error_console.print(t("cli.module_next", resource=f"{package}/{resource_rel}"))
     if readme_out:
         readme_out.parent.mkdir(parents=True, exist_ok=True)
-        readme_out.write_text(guide, encoding="utf-8")
+        readme_out.write_text(guide, encoding="utf-8", newline=newline)
         _done("cli.guide_written", path=readme_out)
-    if not output:
+    if not output and span_format:
+        # These files are always UTF-8, whatever the encoding of the terminal or the pipe.
+        sys.stdout.flush()
+        sys.stdout.buffer.write(source.encode())
+        sys.stdout.buffer.flush()
+    elif not output:
         sys.stdout.write(source)
     if runtime:
         error_console.print(t("cli.runtime_next"))

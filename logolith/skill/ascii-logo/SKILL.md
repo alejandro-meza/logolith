@@ -5,7 +5,7 @@ description: >
   wordmark, lets the user pick font and colors from numbered variants, and integrates the result
   into the CLI's startup as versioned files. Use when the user wants an ASCII logo, banner,
   wordmark, splash or header for a command-line tool; asks for "figlet text", a startup banner or
-  branding for a Typer, Click, Rich or Bash CLI; or wants an app name turned into ASCII art. Also
+  branding for a CLI in Python, Bash, Rust, JavaScript, TypeScript, Go or another language; or wants an app name turned into ASCII art. Also
   use to choose or preview figlet fonts and to change the colors of an existing logo.
 ---
 
@@ -108,6 +108,16 @@ logolith eject --format bash --manifest /tmp/my-cli-variants.json --pick 7 \
   -o logo/logo.sh --resource-out logo/logo.txt --readme-out logo/README.md
 ```
 
+For Rust, JavaScript, TypeScript or Go, use that `--format` and write a single file, such as
+`src/logo/mod.rs`, `src/logo/index.js`, `src/logo/index.ts` or `internal/logo/logo.go`:
+
+```bash
+logolith eject --format rust --manifest /tmp/my-cli-variants.json --pick 7 \
+  -o src/logo/mod.rs --readme-out src/logo/README.md
+```
+
+For any other language, `--format json` gives the art with its colors as data.
+
 - **It overwrites those files without warning.** If they exist, check first for changes made by
   hand.
 - With a `src/` layout, the paths include `src/` and `--package` does not.
@@ -118,11 +128,11 @@ logolith eject --format bash --manifest /tmp/my-cli-variants.json --pick 7 \
 In Python, `render_logo()` does not look at where it prints: in a narrow terminal the art breaks,
 and with redirected output it pollutes the data. Call it once, when the menu or the initial screen
 opens, with the guard in `references/cli-integration.md`. That file also covers shipping `logo.txt`
-in the installed package, and Bash.
+in the installed package, and the other languages.
 
 Before calling it done:
 
 - the CLI shows the logo once, and the user confirms the colors in their terminal;
 - in a 40-column terminal it does not appear broken;
 - `my-cli | cat` and the subcommands with output for scripts do not include it;
-- `logo/logo.txt` is in the installed package.
+- in Python and Bash, `logo/logo.txt` is in the installed package; the other formats do not read it.

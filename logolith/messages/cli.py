@@ -65,8 +65,8 @@ MESSAGES = {
     },
     # --- eject ---
     "cli.python_only_options": {
-        "en": "{options} cannot be used with --format bash: Python only.",
-        "es": "{options} no se puede usar con --format bash: es solo para Python.",
+        "en": "{options} cannot be used with --format {format}: Python only.",
+        "es": "{options} no se puede usar con --format {format}: es solo para Python.",
     },
     "cli.package_needed": {
         "en": "the target Python package is needed.",
@@ -107,6 +107,17 @@ MESSAGES = {
         "ships in the installed package.",
         "es": "  Falta: llamá render_logo() UNA vez al arrancar, y verificá que '{resource}' viaje "
         "en el paquete instalado.",
+    },
+    "cli.file_written": {"en": "File written to {path}", "es": "Archivo escrito en {path}"},
+    "cli.function_next": {
+        "en": "  Still to do: call {function} ONCE at startup.",
+        "es": "  Falta: llamá {function} UNA vez al arrancar.",
+    },
+    "cli.data_next": {
+        "en": "  Still to do: read it from your program and print each span with its color. "
+        "--readme-out writes the guide.",
+        "es": "  Falta: leelo desde tu programa e imprimí cada tramo con su color. "
+        "--readme-out escribe la guía.",
     },
     "cli.guide_written": {
         "en": "Integration guide in {path}",

@@ -1,0 +1,32 @@
+# ASCII logo
+
+Generated with [logolith](https://github.com/alejandro-meza/logolith). This directory contains the colored art as JSON,
+for programs in any language. If there is a `logo.txt`, it is only a readable reference: the
+colors belong to this exact art, so export the logo again instead of editing it.
+
+## Fields
+
+- `version`: the version of this format, `1`. New fields do not change it.
+- `generator`: the URL of logolith.
+- `mode` and `colors`: the gradient mode and the color stops it was made with.
+- `lines`: the lines of the art, from top to bottom. Each line is a list of spans, from left to
+  right:
+  - `text`: consecutive characters that share a color. Keep the trailing spaces.
+  - `rgb`: the 24-bit color, as `[red, green, blue]`.
+  - `ansi256`: the closest color of the 256-color palette.
+
+## Printing it
+
+For each line, write every span in bold with its color, then reset the style and end the line:
+
+- 24-bit color: `ESC[1;38;2;<red>;<green>;<blue>m<text>`
+- 256 colors: `ESC[1;38;5;<ansi256>m<text>`
+- end of the line: `ESC[0m`
+
+Use 24-bit color when `COLORTERM` is `truecolor` or `24bit`, or when `WT_SESSION` is not empty.
+Print the logo once, at startup, and print nothing when:
+
+- standard output is not a terminal;
+- `NO_COLOR` is not empty;
+- `TERM` is `dumb`;
+- `TERM` is empty or unset, and so are `WT_SESSION` and `TERM_PROGRAM`.

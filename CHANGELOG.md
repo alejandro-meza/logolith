@@ -6,6 +6,13 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `logolith eject --format rust|javascript|typescript|go` exports the logo as a single source file
+  with no dependencies. It has a function that prints it and also exposes the art with its colors,
+  for programs that draw their own screen. It supports every gradient mode.
+- `logolith eject --format json` exports the same data for any other language.
+
 ## [0.3.0] — 2026-12-26
 
 ### Fixed

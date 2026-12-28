@@ -52,18 +52,17 @@ HELP = {
         "es": "Ruta del .txt a versionar (por defecto: stdout)."
     },
     # --- eject ---
-    "Generate the integration module or script, with the coloring already embedded.": {
-        "es": "Genera el módulo o script de integración, con el coloreado ya incrustado."
+    "Generate the integration file, with the coloring already embedded.": {
+        "es": "Genera el archivo de integración, con el coloreado ya incrustado."
     },
     "Logo text (not needed with --manifest).": {
         "es": "Texto del logo (no hace falta si se usa --manifest)."
     },
-    "What to generate: a Python module with Rich or a Bash script.": {
-        "es": "Qué genera: un módulo de Python con Rich o un script de Bash."
+    "Language of the generated file, or json for data that any language can read.": {
+        "es": "Lenguaje del archivo generado, o json para datos que lee cualquier lenguaje."
     },
-    "Target Python package, for importlib.resources. Required except with --format bash.": {
-        "es": "Paquete Python destino, para importlib.resources. Obligatorio salvo con "
-        "--format bash."
+    "Target Python package, for importlib.resources. Required by the python format.": {
+        "es": "Paquete Python destino, para importlib.resources. Obligatorio en el formato python."
     },
     "Manifest written by 'sheet'.": {"es": "Manifiesto escrito por 'sheet'."},
     "Number of the chosen variant in the manifest.": {
@@ -78,8 +77,8 @@ HELP = {
     "Also write the art's .txt to this path.": {
         "es": "También escribe el .txt del arte en esta ruta."
     },
-    "Path of the module or script (default: stdout).": {
-        "es": "Ruta del módulo o script (por defecto: stdout)."
+    "Path of the generated file (default: stdout).": {
+        "es": "Ruta del archivo generado (por defecto: stdout)."
     },
     "Also write README.md with the integration guide.": {
         "es": "También escribe README.md con la guía de integración."

@@ -58,6 +58,9 @@ logolith = ["logo/*.txt", "skill/**/*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
+markers = [
+    "toolchain: compiles or runs exported code; skipped if the tool is missing, unless LOGOLITH_REQUIRE_TOOLCHAINS is set",
+]
 
 [tool.ruff]
 line-length = 100

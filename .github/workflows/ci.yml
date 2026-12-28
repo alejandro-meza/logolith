@@ -31,7 +31,56 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - run: pip install -e ".[dev]"
-      - run: pytest
+      # The `exports` jobs run the rest, with every tool installed.
+      - run: pytest -m "not toolchain"
+
+  exports:
+    name: exported code (${{ matrix.os }}, ${{ matrix.tools }} tools)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, tools: current, rust: stable, node: "24", go: stable}
+          # The oldest versions that the exported guides promise.
+          - {os: ubuntu-latest, tools: oldest, rust: "1.70.0", node: "20", go: "1.21"}
+          - {os: windows-latest, tools: current, rust: stable, node: "24", go: stable}
+    env:
+      # A missing tool is an error here, not a skipped test.
+      LOGOLITH_REQUIRE_TOOLCHAINS: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - run: |
+          rustup toolchain install ${{ matrix.rust }} --profile minimal --component clippy,rustfmt
+          rustup default ${{ matrix.rust }}
+      - run: pip install -e ".[dev]"
+      - if: runner.os == 'Windows'
+        run: pip install pywinpty==3.1.2
+      - run: npm install --global typescript@7.1.2 @types/node@${{ matrix.node }}
+      - if: runner.os == 'Linux' && matrix.tools == 'current'
+        run: pytest -m toolchain
+      # Only the versioned examples: linters and editions change between versions, and the
+      # full tests need a Unix terminal.
+      - if: runner.os == 'Windows' || matrix.tools == 'oldest'
+        run: |
+          rustc --version && node --version && go version
+          pytest tests/test_exported_examples.py tests/test_spans.py tests/test_native_export.py
 
   lint:
     runs-on: ubuntu-latest
@@ -160,6 +209,20 @@ jobs:
           done < logo/logo.txt
           env -i PATH=/usr/bin:/bin TERM=xterm-256color ./cli > redirected.txt
           test ! -s redirected.txt
+
+      - name: the installed package exports the versioned examples
+        run: |
+          set -eu
+          mkdir -p /tmp/examples
+          for example in rust:mod.rs javascript:index.js typescript:index.ts go:logo.go json:logo.json; do
+            format=${example%%:*}
+            file=${example#*:}
+            /tmp/instalado/bin/logolith eject demo --format "$format" \
+              --colors '#ea580c,#b3497c,#7c3aed' --font smblock --mode diagonal \
+              -o "/tmp/examples/${format}_diagonal/$file" \
+              --readme-out "/tmp/examples/${format}_diagonal/README.md"
+            diff -r "/tmp/examples/${format}_diagonal" "tests/fixtures/eject/${format}_diagonal"
+          done
 
       - name: el módulo runtime conserva el logo con solo rich
         run: |

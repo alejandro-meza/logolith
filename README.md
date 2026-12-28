@@ -32,8 +32,8 @@ your project.
   width or by pure ASCII.
 - **Your project's colors.** Detects the colors your project already uses, or takes the
   ones you give it. It never suggests a palette of its own.
-- **No strings attached.** Exports a Python module that only needs `rich`, or a Bash script
-  with no dependencies. Your project does not need logolith.
+- **No strings attached.** Exports to Python, Bash, Rust, JavaScript, TypeScript and Go, or to
+  JSON for any other language. Your project does not need logolith.
 - **Faithful output.** What the sheet shows is what your CLI prints: both use the same color
   calculation.
 - **Scriptable.** Every step has a deterministic subcommand that asks no questions, and a
@@ -102,8 +102,13 @@ render_logo()
 | Python | default | module with `render_logo()` | `rich` |
 | Configurable Python | `--runtime` | the same, with swappable font and mode | `rich`; logolith is optional |
 | Bash | `--format bash` | script with `print_logo` | Bash 3.2 or later |
+| Rust | `--format rust` | module with `print_logo()` and the colored art | Rust 1.70 or later |
+| JavaScript | `--format javascript` | ES module with `printLogo()` and the colored art | Node 20 or later |
+| TypeScript | `--format typescript` | the same, with types | Node 20 or later |
+| Go | `--format go` | package with `logo.Print()` and the colored art | Go 1.21 or later |
+| Others | `--format json` | the art and its colors as data | a JSON reader |
 
-Every export includes the art in `logo.txt` and, on request, an integration guide. The
+On request, every export also writes the art to `logo.txt` and an integration guide. The
 [user guide](https://github.com/alejandro-meza/logolith/blob/main/docs/guide.md#exporting) describes each format in detail.
 
 ## Commands

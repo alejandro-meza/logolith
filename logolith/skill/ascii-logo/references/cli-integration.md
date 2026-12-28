@@ -65,15 +65,31 @@ It already prints nothing outside a terminal, with `NO_COLOR` or with `TERM=dumb
 the width: compare it with `tput cols` before calling it if the logo is wide. Install `logo.txt`
 next to `logo.sh`.
 
+## Rust, JavaScript, TypeScript and Go
+
+The generated file carries the art and its colors: it does not read `logo.txt`, and to change the
+logo you export again. Call its function once, at startup:
+
+| Format | Call | Data |
+|---|---|---|
+| `rust` | `logo::print_logo()` | `logo::LINES` |
+| `javascript`, `typescript` | `printLogo()` | `lines` |
+| `go` | `logo.Print()` | `logo.Lines` |
+
+It prints nothing outside a terminal, with `NO_COLOR`, with `TERM=dumb` or in the classic Windows
+console. It does not check the width. If the CLI draws its own screen, use the data instead: lines
+of spans with their text, 24-bit color and 256-color index. The `README.md` written by
+`--readme-out` has examples of both.
+
 ## Other languages
 
 Check first whether `logolith eject --help` offers a `--format` for the language. If not:
 
-1. Generate the art: `logolith gen "my-cli" --font slant -o resources/logo.txt`.
-2. Take the colors from `gradient_left_to_right` in the chosen variant of the manifest.
-3. Write the printing code in the CLI's language, with one color per line. That matches the
-   `vertical` mode: show the user only that mode in `sheet`, so they see what they will get.
-4. Print nothing if the output is not a terminal or the width is not enough, and respect `NO_COLOR`.
+1. Export the data: `logolith eject --format json --manifest variants.json --pick 7 -o logo.json
+   --readme-out logo.md`. It supports every mode.
+2. Write the printing code in the CLI's language, following that guide. Never calculate the colors
+   again: the file already has the ones the user chose.
+3. Print nothing if the output is not a terminal or the width is not enough, and respect `NO_COLOR`.
 
 ## When to show it
 

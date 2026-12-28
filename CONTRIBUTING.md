@@ -74,6 +74,9 @@ requires it.
 | `sheet.py` | the sample sheet and its manifest |
 | `scaffold.py` | exporting to Python |
 | `bash_scaffold.py` | exporting to Bash |
+| `spans.py` | the art with its colors resolved, for the exports below |
+| `rust_scaffold.py`, `js_scaffold.py`, `go_scaffold.py` | exporting to Rust, to JavaScript and TypeScript, and to Go |
+| `json_export.py` | exporting to JSON |
 | `runtime.py` | the public API |
 | `i18n.py`, `messages/` | the interface language and its texts |
 | `helptext.py` | the translation of `--help` and of usage errors |
@@ -90,7 +93,7 @@ They define what logolith is. A change that breaks one of these rules is not acc
 
 1. **What is shown is what is exported.** Gradients are calculated in one place,
    `colorize.py`. `scaffold.py` copies the source code of the chosen mode with
-   `inspect.getsource()`, and `bash_scaffold.py` writes the colors already calculated. A
+   `inspect.getsource()`, and the other exports write the colors already calculated. A
    second implementation could produce a result different from the one the user chose.
 2. **Modes are self-contained.** A mode function does not import other modules from the
    package, because its code is copied into the target project. It can import the standard
@@ -145,6 +148,26 @@ logolith eject demo --package demo_cli --colors '#3cff3c,#008000' \
 The name of each directory indicates the font and the mode. The one for `noise` uses
 `--seed 3`.
 
+The examples of Rust, JavaScript, TypeScript and Go come from the same command, with the name
+of the file each one uses:
+
+```bash
+logolith eject demo --format rust --colors '#ea580c,#b3497c,#7c3aed' \
+    --font smblock --mode diagonal \
+    -o tests/fixtures/eject/rust_diagonal/mod.rs \
+    --readme-out tests/fixtures/eject/rust_diagonal/README.md
+```
+
+### Adding an export language
+
+1. Write `<language>_scaffold.py` with `build_module(lines, *, mode, colors)` and
+   `build_readme()`. It receives the spans of `spans.py` and does not calculate any color.
+2. Add it to `EjectFormat` and `SPAN_FORMATS` in `cli.py`, and to `NATIVE` in
+   `tests/test_native_export.py`.
+3. The printing function follows the rule described by `TERMINALS` in `tests/native_export.py`.
+4. Test the exported code with the tools of the language, and add them to the `exports` jobs in
+   `ci.yml`.
+
 ### Changing the public API
 
 `logolith/runtime.py` is the only stable API, because it is used by modules already exported
@@ -174,6 +197,10 @@ character, in every mode.
 Modules exported with `--runtime` are tested in an isolated process that only sees `rich`,
 to confirm that they work without logolith. Exporting to Bash is tested with `/bin/bash` in
 a pseudoterminal.
+
+The tests marked `toolchain` compile and run the exported Rust, JavaScript, TypeScript and Go.
+Without `cargo`, `node`, `tsc` or `go` they are skipped locally, but CI requires them:
+`pytest -m "not toolchain"` leaves them out.
 
 CI covers what the suite cannot see from the repository: the package contents, the exported
 code in an environment without logolith, the CLI without a terminal and the installation
