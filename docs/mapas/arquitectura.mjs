@@ -4,7 +4,7 @@ export default {
   title: "logolith architecture",
   eyebrow: "logolith · interactive map",
   lead: "The CLI separates art creation, palette selection and coloring from export. Pick a flow to isolate how a person or an automation works.",
-  chips: ["<b>2</b> ways to use it", "<b>6</b> domain modules", "<b>5</b> output artifacts"],
+  chips: ["<b>2</b> ways to use it", "<b>8</b> domain modules", "<b>6</b> output artifacts"],
   svgLabel: "logolith architecture: people and agents enter the CLI, which coordinates the wizard or the commands and generates versioned resources.",
   minWidth: 1080,
 
@@ -70,6 +70,8 @@ flowchart TB
         COLOR["colorize.py · modes"]
         SCAFFOLD["scaffold.py · Python"]
         BASHGEN["bash_scaffold.py · Bash"]
+        SPANS["spans.py · resolved colors"]
+        NATIVEGEN["Rust, JS, TS, Go, JSON"]
         RUNTIME["runtime.py · render API"]
     end
 
@@ -79,6 +81,7 @@ flowchart TB
         LOGO[("logo/logo.txt")]
         MODULE[("logo/#95;#95;init#95;#95;.py")]
         SCRIPT[("logo/logo.sh")]
+        NATIVE[("source file or JSON")]
         GUIDE[("logo/README.md")]
     end
 
@@ -106,6 +109,11 @@ flowchart TB
     BASHGEN --> COLOR
     BASHGEN --> SCRIPT
     BASHGEN --> GUIDE
+    EJECT --> SPANS
+    SPANS --> COLOR
+    EJECT --> NATIVEGEN
+    NATIVEGEN --> NATIVE
+    NATIVEGEN --> GUIDE
     MODULE -. optional .-> RUNTIME
     RUNTIME --> ART
     RUNTIME --> COLOR
@@ -118,9 +126,9 @@ flowchart TB
     classDef policy fill:#1a1430,stroke:#a78bfa,color:#ddd6fe;
     classDef data fill:#0f1c12,stroke:#22c55e,color:#bbf7d0;
     class PERSON,AGENT,ADAPTER client;
-    class CLI,WIZARD,SHEET,EJECT,SCAFFOLD,BASHGEN,RUNTIME control;
+    class CLI,WIZARD,SHEET,EJECT,SCAFFOLD,BASHGEN,SPANS,NATIVEGEN,RUNTIME control;
     class ART,PALETTE,COLOR policy;
-    class MANIFEST,LOGO,MODULE,SCRIPT,GUIDE data;
+    class MANIFEST,LOGO,MODULE,SCRIPT,NATIVE,GUIDE data;
 `,
 
   nodes: {
@@ -222,6 +230,22 @@ flowchart TB
       refs: ["logolith/bash_scaffold.py"],
       warn: "Only supports <code>vertical</code> mode, which uses one color per line.",
     },
+    SPANS: {
+      layer: "control",
+      title: "Resolved colors",
+      role: "Splits the art into spans of text with their color, taken from <code>colorize.py</code>, in 24-bit and in the 256-color palette.",
+      impl: "logolith.spans",
+      status: "shared by the data exports",
+      refs: ["logolith/spans.py"],
+    },
+    NATIVEGEN: {
+      layer: "control",
+      title: "Data exports",
+      role: "Write the spans as Rust, JavaScript, TypeScript, Go or JSON. None of them calculates a color.",
+      impl: "logolith.rust_scaffold · js_scaffold · go_scaffold · json_export",
+      status: "artifact generators",
+      refs: ["logolith/rust_scaffold.py", "logolith/js_scaffold.py", "logolith/go_scaffold.py", "logolith/json_export.py"],
+    },
     RUNTIME: {
       layer: "control",
       title: "Render API",
@@ -258,6 +282,13 @@ flowchart TB
       role: "Reads <code>logo.txt</code> from its own directory and defines <code>print_logo</code>, with no dependencies.",
       status: "exported output",
       refs: ["logolith/bash_scaffold.py"],
+    },
+    NATIVE: {
+      layer: "data",
+      title: "Source file or JSON",
+      role: "Carries the art, its colors and its width in a single file with no dependencies. The source files also have a function that prints the logo.",
+      status: "exported output",
+      refs: ["tests/fixtures/eject/rust_diagonal/mod.rs"],
     },
     GUIDE: {
       layer: "data",
@@ -324,6 +355,19 @@ flowchart TB
         { edge: ["BASHGEN", "SCRIPT"], text: "Writes the colors to <code>logo.sh</code>, in 24-bit and 256." },
         { edge: ["EJECT", "LOGO"], text: "Saves the art next to the script." },
         { edge: ["BASHGEN", "GUIDE"], text: "The guide shows how to load the script and call <code>print_logo</code>." },
+      ],
+    },
+    datos: {
+      label: "Export to other languages",
+      desc: "With <code>--format rust</code>, <code>javascript</code>, <code>typescript</code>, <code>go</code> or <code>json</code>, the target receives the art with its colors resolved.",
+      steps: [
+        { edge: ["CLI", "EJECT"], text: "<code>eject --format</code> takes the language, font, colors and mode." },
+        { edge: ["EJECT", "ART"], text: "Renders the wordmark with the chosen font." },
+        { edge: ["EJECT", "SPANS"], text: "Asks for the art split into spans of a single color." },
+        { edge: ["SPANS", "COLOR"], text: "Resolves the colors with the same code as the sheet." },
+        { edge: ["EJECT", "NATIVEGEN"], text: "Passes the spans to the template of the language." },
+        { edge: ["NATIVEGEN", "NATIVE"], text: "Writes one file with the data and the printing function." },
+        { edge: ["NATIVEGEN", "GUIDE"], text: "The guide shows how to print the logo and how to draw the data by hand." },
       ],
     },
   },

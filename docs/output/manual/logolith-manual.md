@@ -2,7 +2,7 @@
 title: logolith
 subtitle: ASCII logo generator for CLIs
 author: Technical documentation
-date: 26/12/2026
+date: 28/12/2026
 lang: en-US
 ---
 
@@ -178,7 +178,7 @@ Exporting asks for confirmation and does not accept paths outside the repository
 - **Options:** Ctrl+O, while typing the text, opens the interface language and the
   [skill for agents](#using-logolith-from-an-agent). What you change there applies right away.
 
-The wizard only exports to Python. For Bash or `--runtime`, use [`eject`](#exporting).
+The wizard only exports to Python. For other languages or `--runtime`, use [`eject`](#exporting).
 
 ## With commands
 
@@ -295,6 +295,68 @@ print_logo
 - **Compatibility:** Bash 3.2 or later, also with `set -euo pipefail`.
 - **Modes:** only `vertical`, which is the one it uses by default.
 
+### Rust, JavaScript, TypeScript and Go
+
+```bash
+# Rust
+logolith eject "mi-cli" --format rust --colors '#2563eb,#0f766e' --mode diagonal \
+    -o src/logo/mod.rs --readme-out src/logo/README.md
+
+# JavaScript, or TypeScript with --format typescript and index.ts
+logolith eject "mi-cli" --format javascript --colors '#2563eb,#0f766e' --mode diagonal \
+    -o src/logo/index.js --readme-out src/logo/README.md
+
+# Go
+logolith eject "mi-cli" --format go --colors '#2563eb,#0f766e' --mode diagonal \
+    -o internal/logo/logo.go --readme-out internal/logo/README.md
+```
+
+Each one is a single file that only uses the standard library and already carries the art and
+its colors:
+
+| Language | Function | Data | Minimum version |
+|---|---|---|---|
+| Rust | `logo::print_logo()` | `logo::LINES` | Rust 1.70 |
+| JavaScript and TypeScript | `printLogo()` | `lines` | Node 20, with ES modules |
+| Go | `logo.Print()` | `logo.Lines` | Go 1.21 |
+
+- **Data:** each line is a list of spans with their text, their 24-bit color and the closest one
+  of the 256-color palette. Use it if your CLI draws its own screen.
+  The width of the logo in terminal columns is in `WIDTH` (Rust), `width` (JavaScript and
+  TypeScript) and `Width` (Go).
+- **Colors:** 24-bit if `COLORTERM` is `truecolor` or `24bit`, or if `WT_SESSION` is not
+  empty, as in Windows Terminal; otherwise, the 256-color palette.
+- **No color:** the function prints nothing if the output is not a terminal, if `NO_COLOR` is not
+  empty or if `TERM` is `dumb`. Without `TERM`, it needs `WT_SESSION` or `TERM_PROGRAM`: the
+  classic Windows console sets none of them, so it shows no logo either.
+- **Modes:** all of them.
+- **Changing the logo:** export again. The program does not read `logo.txt`: `--resource-out`
+  writes it only as a reference.
+
+### JSON
+
+For a language without an export of its own, `--format json` gives the same data:
+
+```bash
+logolith eject "mi-cli" --format json --colors '#2563eb,#0f766e' -o logo.json
+```
+
+```json
+{
+  "version": 1,
+  "generator": "https://github.com/alejandro-meza/logolith",
+  "mode": "zones",
+  "colors": ["#2563eb", "#0f766e"],
+  "width": 31,
+  "lines": [
+    [{"text": "   ____ ___", "rgb": [37, 99, 235], "ansi256": 26}]
+  ]
+}
+```
+
+`version` only increases if a field is removed or changes its meaning. `--readme-out` writes a
+guide with the escape sequences and with the cases in which nothing should be printed.
+
 ### Python with swappable font and mode
 
 With `--runtime`, the chosen logo stays fixed as the default value, and the CLI can offer
@@ -402,7 +464,8 @@ requested text raises a `ValueError`.
 Gradient modes are defined in a single place, `logolith/colorize.py`.
 
 - **Python:** `eject` copies the source code of the chosen mode into the generated module.
-- **Bash:** `eject` calculates the colors with that same code and writes them into the script.
+- **The other formats:** `eject` calculates the colors with that same code and writes them into
+  the file.
 
 That way there is no second implementation that could give a different result. A test
 compares the sample sheet with the generated module, character by character, in all
