@@ -37,6 +37,7 @@ from . import (
     i18n,
     js_scaffold,
     json_export,
+    provenance,
     rust_scaffold,
     scaffold,
     settings,
@@ -87,6 +88,8 @@ class SpanFormat(NamedTuple):
     build_readme: Callable[[], str]
     #: The function to call at startup, or None if the export is only data.
     function: str | None
+    #: How a comment starts, or None if the format has no comments.
+    comment: str | None = "//"
 
 
 SPAN_FORMATS = {
@@ -102,7 +105,7 @@ SPAN_FORMATS = {
         "printLogo()",
     ),
     EjectFormat.go: SpanFormat(go_scaffold.build_module, go_scaffold.build_readme, "logo.Print()"),
-    EjectFormat.json: SpanFormat(json_export.build_module, json_export.build_readme, None),
+    EjectFormat.json: SpanFormat(json_export.build_module, json_export.build_readme, None, None),
 }
 
 
@@ -397,6 +400,23 @@ def eject(
                 font=font,
             )
             guide = scaffold.build_readme(package, runtime=runtime)
+        command = provenance.eject_command(
+            wordmark,
+            output_format=output_format.value,
+            package=package,
+            font=font,
+            mode=mode,
+            seed=seed,
+            colors=stops,
+            resource_rel=resource_rel,
+            runtime=runtime,
+            output=output,
+            resource_out=resource_out,
+            readme_out=readme_out,
+        )
+        comment = span_format.comment if span_format else "#"
+        source = provenance.stamp(source, command, comment=comment)
+        guide = provenance.stamp_guide(guide, output, comment=comment)
     except (FontNotFound, ValueError) as exc:
         _fail(str(exc))
 

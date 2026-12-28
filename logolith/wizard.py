@@ -15,7 +15,7 @@ from pathlib import Path
 from rich.console import Console
 from rich.text import Text
 
-from . import art, colorize, i18n, palettes, scaffold, settings, sheet, skillinstall
+from . import art, colorize, i18n, palettes, provenance, scaffold, settings, sheet, skillinstall
 from .i18n import t
 
 console = Console(highlight=False, soft_wrap=True)
@@ -532,11 +532,24 @@ def _export(questionary, selection: Selection, logo: str):
         mode=selection.mode,
         seed=selection.seed,
     )
+    command = provenance.eject_command(
+        selection.wordmark,
+        package=target.package,
+        font=selection.font,
+        mode=selection.mode,
+        seed=selection.seed,
+        colors=selection.colors,
+        output=module_path,
+        resource_out=resource_path,
+        readme_out=readme_path,
+    )
+    module = provenance.stamp(module, command, comment="#")
+    guide = provenance.stamp_guide(scaffold.build_readme(target.package), module_path, comment="#")
     resource_path.parent.mkdir(parents=True, exist_ok=True)
     module_path.parent.mkdir(parents=True, exist_ok=True)
     resource_path.write_text(logo + "\n", encoding="utf-8")
     module_path.write_text(module, encoding="utf-8")
-    readme_path.write_text(scaffold.build_readme(target.package), encoding="utf-8")
+    readme_path.write_text(guide, encoding="utf-8")
     for key, path in (
         ("cli.art_written", resource_path),
         ("cli.module_written", module_path),

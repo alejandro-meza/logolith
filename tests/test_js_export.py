@@ -14,6 +14,7 @@ from native_export import (
     HARD_FONTS,
     TERMINALS,
     URL,
+    assert_same_export,
     eject,
     expected_lines,
     expected_output,
@@ -423,7 +424,7 @@ def test_fixtures_match_byte_for_byte(tmp_path, output_format):
     result = eject(output_format, logo / f"index.{ext}")
     assert result.exit_code == 0, result.output
     expected_dir = FIXTURES / name
-    assert (logo / f"index.{ext}").read_bytes() == (expected_dir / f"index.{ext}").read_bytes()
+    assert_same_export(logo / f"index.{ext}", expected_dir / f"index.{ext}")
     assert (logo / "README.md").read_bytes() == (expected_dir / "README.md").read_bytes()
 
 

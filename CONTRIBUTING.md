@@ -77,6 +77,7 @@ requires it.
 | `spans.py` | the art with its colors resolved, for the exports below |
 | `rust_scaffold.py`, `js_scaffold.py`, `go_scaffold.py` | exporting to Rust, to JavaScript and TypeScript, and to Go |
 | `json_export.py` | exporting to JSON |
+| `provenance.py` | the version and the command that every export records |
 | `runtime.py` | the public API |
 | `i18n.py`, `messages/` | the interface language and its texts |
 | `helptext.py` | the translation of `--help` and of usage errors |
@@ -144,6 +145,8 @@ logolith eject demo --package demo_cli --colors '#3cff3c,#008000' \
     -o tests/fixtures/eject/smblock_vertical/module.py.txt \
     --readme-out tests/fixtures/eject/smblock_vertical/README.md
 ```
+
+The version and the command at the top of each file are left out of the comparison.
 
 The name of each directory indicates the font and the mode. The one for `noise` uses
 `--seed 3`.

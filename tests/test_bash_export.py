@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from native_export import without_command
 from rich.color import Color, ColorSystem
 from typer.testing import CliRunner
 
@@ -131,7 +132,8 @@ def test_eject_prints_the_script_without_an_output():
     result = runner.invoke(app, ["eject", "demo", "--format", "bash", "--colors", "#2563eb"])
     assert result.exit_code == 0, result.output
     logo = art.render("demo", "slant")
-    assert result.stdout == bash_scaffold.build_script(logo, colors=["#2563eb"])
+    script = bash_scaffold.build_script(logo, colors=["#2563eb"])
+    assert without_command(result.stdout) == script
 
 
 @pytest.mark.parametrize("mode", [mode for mode in colorize.MODES if mode != "vertical"])

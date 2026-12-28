@@ -55,3 +55,9 @@ for _, line := range logo.Lines {
 	fmt.Print("\x1b[0m\n")
 }
 ```
+
+## Generating it again
+
+The exact command is at the top of `logo.go`.
+Run it from the project root after updating logolith, or with another font, mode or
+colors to change the logo. It overwrites these files.

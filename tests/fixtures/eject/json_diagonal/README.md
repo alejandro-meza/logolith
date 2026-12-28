@@ -6,6 +6,7 @@ colors belong to this exact art, so export the logo again instead of editing it.
 
 ## Fields
 
+- `logolith` and `command`: the version and the exact command that generated this file.
 - `version`: the version of this format, `1`. New fields do not change it.
 - `generator`: the URL of logolith.
 - `mode` and `colors`: the gradient mode and the color stops it was made with.
@@ -34,3 +35,9 @@ Print the logo once, at startup, and print nothing when:
 - `NO_COLOR` is not empty;
 - `TERM` is `dumb`;
 - `TERM` is empty or unset, and so are `WT_SESSION` and `TERM_PROGRAM`.
+
+## Generating it again
+
+The exact command is in the `command` field of `logo.json`.
+Run it from the project root after updating logolith, or with another font, mode or
+colors to change the logo. It overwrites these files.

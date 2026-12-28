@@ -68,3 +68,9 @@ Requires Rust 1.70 or later (for `std::io::IsTerminal`), in edition 2018, 2021 o
 The classic Windows console sets none of `TERM`, `WT_SESSION` or `TERM_PROGRAM`, so it
 shows no logo rather than raw escape codes. Windows Terminal sets `WT_SESSION` in most
 sessions, and terminals such as VS Code's set `TERM_PROGRAM` when `TERM` is missing.
+
+## Generating it again
+
+The exact command is at the top of `mod.rs`.
+Run it from the project root after updating logolith, or with another font, mode or
+colors to change the logo. It overwrites these files.

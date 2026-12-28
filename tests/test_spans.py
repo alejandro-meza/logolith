@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from native_export import COLORS, HARD_FONTS, URL, eject, expected_lines
+from native_export import COLORS, HARD_FONTS, URL, assert_same_export, eject, expected_lines
 from rich.cells import cell_len
 from rich.color import Color, ColorSystem
 from typer.testing import CliRunner
@@ -64,6 +64,7 @@ def test_json_carries_the_art_and_its_colors(tmp_path, mode):
     assert result.exit_code == 0, result.output
     document = json.loads((tmp_path / "logo.json").read_text(encoding="utf-8"))
     lines = document.pop("lines")
+    assert document.pop("logolith") and document.pop("command").startswith("logolith eject demo")
     assert document == {"version": 1, "generator": URL, "mode": mode, "colors": COLORS, "width": 28}
     assert lines == [
         [{"text": s.text, "rgb": list(s.rgb), "ansi256": s.ansi256} for s in line]
@@ -99,8 +100,9 @@ def test_invalid_color_is_a_message_and_not_a_traceback():
 
 def test_json_matches_the_versioned_example(tmp_path):
     assert eject("json", tmp_path / "logo.json").exit_code == 0
-    for path in (Path(__file__).parent / "fixtures" / "eject" / "json_diagonal").iterdir():
-        assert (tmp_path / path.name).read_bytes() == path.read_bytes()
+    example = Path(__file__).parent / "fixtures" / "eject" / "json_diagonal"
+    assert_same_export(tmp_path / "logo.json", example / "logo.json")
+    assert (tmp_path / "README.md").read_bytes() == (example / "README.md").read_bytes()
 
 
 def test_the_same_color_written_differently_is_one_span():

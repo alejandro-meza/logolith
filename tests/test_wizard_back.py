@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import re
+import shlex
 from types import SimpleNamespace
 
 import pytest
 import questionary
 from prompt_toolkit.key_binding import KeyBindings
+from typer.testing import CliRunner
 
 from logolith import art, wizard
+from logolith.cli import app
 
 
 class ScriptedQuestionary:
@@ -193,6 +197,37 @@ def test_declining_the_export_returns_to_the_last_step(monkeypatch, tmp_path):
     messages = run(monkeypatch, fake)
     assert messages[-3:] == ["Next step", "Which package to export to?", "Next step"]
     assert not (tmp_path / "demo_cli" / "logo").exists()
+
+
+def test_the_wizard_records_the_command_it_is_equivalent_to(monkeypatch, tmp_path):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "demo_cli").mkdir()
+    (tmp_path / "demo_cli" / "__init__.py").touch()
+    monkeypatch.chdir(tmp_path)
+    fake = ScriptedQuestionary(
+        [
+            labelled("slant"),
+            labelled("1 ·"),
+            labelled("Cyan"),
+            labelled("vertical"),
+            labelled("Light → dark"),
+            labelled("Export"),
+            labelled("demo_cli"),
+        ],
+        texts=["knocker"],
+        confirms=[True],
+    )
+    run(monkeypatch, fake)
+    logo = tmp_path / "demo_cli" / "logo"
+    written = {path.name: path.read_bytes() for path in logo.iterdir()}
+    assert set(written) == {"__init__.py", "logo.txt", "README.md"}
+
+    comment = re.findall(r"^#   (.*)$", written["__init__.py"].decode(), re.M)
+    args = shlex.split("\n".join(comment).replace("\\\n", " "))
+    for path in logo.iterdir():
+        path.unlink()
+    assert CliRunner().invoke(app, args[1:]).exit_code == 0
+    assert {path.name: path.read_bytes() for path in logo.iterdir()} == written
 
 
 def test_an_invalid_custom_color_is_asked_again(monkeypatch):

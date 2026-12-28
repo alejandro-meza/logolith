@@ -1,4 +1,6 @@
 {
+  "logolith": "0.4.0",
+  "command": "logolith eject demo --format json --font smblock --mode diagonal --colors '#ea580c,#b3497c,#7c3aed' -o tests/fixtures/eject/json_diagonal/logo.json --readme-out tests/fixtures/eject/json_diagonal/README.md",
   "version": 1,
   "generator": "https://github.com/alejandro-meza/logolith",
   "mode": "diagonal",

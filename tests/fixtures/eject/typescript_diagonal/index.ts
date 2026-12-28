@@ -1,4 +1,9 @@
 // Generated with logolith: https://github.com/alejandro-meza/logolith
+// Version 0.4.0. To generate it again, run from the project root:
+//   logolith eject demo --format typescript --font smblock --mode diagonal \
+//       --colors '#ea580c,#b3497c,#7c3aed' \
+//       -o tests/fixtures/eject/typescript_diagonal/index.ts \
+//       --readme-out tests/fixtures/eject/typescript_diagonal/README.md
 import process from "node:process";
 
 export interface Span {

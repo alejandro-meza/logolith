@@ -12,6 +12,7 @@ from native_export import (
     HARD_FONTS,
     TERMINALS,
     URL,
+    assert_same_export,
     eject,
     expected_lines,
     expected_output,
@@ -190,8 +191,8 @@ def test_readme_guide_contract():
 
 
 def test_matches_versioned_fixture(tmp_path):
-    module = exported_module(tmp_path)
-    assert module.encode("utf-8") == (FIXTURE / "mod.rs").read_bytes()
+    exported_module(tmp_path)
+    assert_same_export(tmp_path / "logo" / "mod.rs", FIXTURE / "mod.rs")
     assert (tmp_path / "logo" / "README.md").read_bytes() == (FIXTURE / "README.md").read_bytes()
     assert {path.name for path in FIXTURE.iterdir()} == {"mod.rs", "README.md"}
 

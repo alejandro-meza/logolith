@@ -14,6 +14,7 @@ from native_export import (
     HARD_FONTS,
     TERMINALS,
     URL,
+    assert_same_export,
     eject,
     expected_lines,
     expected_output,
@@ -80,11 +81,8 @@ def test_readme_covers_integration_and_silence_rules():
 def test_fixture_matches_eject_byte_for_byte(tmp_path):
     output = tmp_path / "logo.go"
     assert eject("go", output).exit_code == 0
-    assert output.read_bytes() == (FIXTURE / "logo.go").read_bytes()
+    assert_same_export(output, FIXTURE / "logo.go")
     assert (tmp_path / "README.md").read_bytes() == (FIXTURE / "README.md").read_bytes()
-    assert (FIXTURE / "logo.go").read_bytes() == (
-        go_scaffold.build_module(expected_lines(), mode="diagonal", colors=COLORS).encode()
-    )
 
 
 @pytest.fixture(scope="module")

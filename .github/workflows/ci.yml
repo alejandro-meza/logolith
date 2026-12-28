@@ -80,7 +80,7 @@ jobs:
       - if: runner.os == 'Windows' || matrix.tools == 'oldest'
         run: |
           rustc --version && node --version && go version
-          pytest tests/test_exported_examples.py tests/test_spans.py tests/test_native_export.py
+          pytest tests/test_exported_examples.py tests/test_spans.py tests/test_native_export.py tests/test_provenance.py
 
   lint:
     runs-on: ubuntu-latest
@@ -221,7 +221,9 @@ jobs:
               --colors '#ea580c,#b3497c,#7c3aed' --font smblock --mode diagonal \
               -o "/tmp/examples/${format}_diagonal/$file" \
               --readme-out "/tmp/examples/${format}_diagonal/README.md"
-            diff -r "/tmp/examples/${format}_diagonal" "tests/fixtures/eject/${format}_diagonal"
+            # The version and the command depend on each run.
+            diff -r -I '^\(#\|//\) Version ' -I '^\(#\|//\)   ' -I '^  "logolith": ' -I '^  "command": ' \
+              "/tmp/examples/${format}_diagonal" "tests/fixtures/eject/${format}_diagonal"
           done
 
       - name: el módulo runtime conserva el logo con solo rich

@@ -12,6 +12,7 @@ import tokenize
 from pathlib import Path
 
 import pytest
+from native_export import assert_same_export
 from rich.console import Console
 from typer.testing import CliRunner
 
@@ -28,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
     [("smblock", mode) for mode in colorize.MODES] + [("slant", "zones")],
 )
 def test_eject_without_runtime_is_byte_identical(tmp_path, font, mode):
-    module = tmp_path / "logo.py"
+    module = tmp_path / "module.py.txt"
     readme = tmp_path / "README.md"
     args = [
         "eject",
@@ -51,7 +52,7 @@ def test_eject_without_runtime_is_byte_identical(tmp_path, font, mode):
     result = CliRunner().invoke(app, args)
     assert result.exit_code == 0, result.output
     fixture = FIXTURES / f"{font}_{mode}"
-    assert module.read_bytes() == (fixture / "module.py.txt").read_bytes()
+    assert_same_export(module, fixture / "module.py.txt")
     assert readme.read_bytes() == (fixture / "README.md").read_bytes()
 
 

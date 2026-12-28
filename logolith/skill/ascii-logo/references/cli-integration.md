@@ -98,7 +98,12 @@ subcommand.
 
 ## Changing an existing logo
 
-- **Colors, font or mode:** repeat `sheet` and `eject`. It overwrites the generated code: check
-  first with `git diff` and `git log` whether someone edited it.
+- **Find out how it was made:** since logolith 0.5.0, the generated file starts with the exact
+  `logolith eject` command (in JSON, the `command` field). Without it, look for the font by
+  comparing `logo.txt` with `logolith gen`, and for the colors in the code.
+- **Update it to a new version of logolith:** run that command from the project root.
+- **Colors, font or mode:** show variants with `sheet`, starting from the font and the colors of
+  that command, and run `eject` with the chosen one and the same paths. It overwrites the generated
+  code: check first with `git diff` and `git log` whether someone edited it.
 - **A logo that comes out in a single color:** look for a style applied to the whole block, such as
   `console.print(logo, style=...)` or `[cyan]{logo}[/cyan]`, and replace it with the generated code.

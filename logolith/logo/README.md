@@ -17,3 +17,9 @@ render_logo()
 
 The module embeds a fallback copy of the art for partial installations, but
 `logo.txt` must ship as package data in your distribution.
+
+## Generating it again
+
+The exact command is at the top of `__init__.py`.
+Run it from the project root after updating logolith, or with another font, mode or
+colors to change the logo. It overwrites these files.

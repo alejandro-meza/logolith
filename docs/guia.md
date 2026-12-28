@@ -107,6 +107,21 @@ resultado sea siempre el mismo.
 guía salen en inglés y mencionan a logolith en un comentario y en el texto. La CLI que usa
 el logo nunca imprime esa mención.
 
+El archivo generado empieza con la versión de logolith y el comando exacto que lo produjo, listo
+para copiar (en JSON son los campos `logolith` y `command`):
+
+```text
+// Version 0.5.0. To generate it again, run from the project root:
+//   logolith eject mi-cli --format rust --font slant --mode diagonal \
+//       --colors '#2563eb,#0f766e' -o src/logo/mod.rs
+```
+
+Sirve para actualizar el logo con una versión nueva de logolith, o para probar una variante
+cambiando la fuente, el modo o los colores. El comando tiene todas las elecciones explícitas,
+aunque el logo haya salido del asistente o de un manifiesto. Las rutas parten de la raíz del
+repositorio; de una ruta que queda afuera se guarda solo el nombre del archivo, para no publicar
+carpetas personales.
+
 ### Python
 
 Es el formato por defecto. El módulo generado define `render_logo()` y solo depende de
@@ -189,6 +204,8 @@ logolith eject "mi-cli" --format json --colors '#2563eb,#0f766e' -o logo.json
 
 ```json
 {
+  "logolith": "0.5.0",
+  "command": "logolith eject mi-cli --format json --font slant --mode zones --colors '#2563eb,#0f766e' -o logo.json",
   "version": 1,
   "generator": "https://github.com/alejandro-meza/logolith",
   "mode": "zones",

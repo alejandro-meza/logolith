@@ -6,6 +6,13 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Every exported file records the logolith version and the exact `eject` command that generated it,
+  to update the logo or to try variants without guessing its font and colors. It has every choice
+  explicit, also for logos exported from the wizard or from a manifest. In JSON they are the
+  `logolith` and `command` fields.
+
 ## [0.4.0] — 2026-12-28
 
 ### Added

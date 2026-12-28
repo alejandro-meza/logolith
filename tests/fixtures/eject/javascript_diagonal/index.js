@@ -1,4 +1,9 @@
 // Generated with logolith: https://github.com/alejandro-meza/logolith
+// Version 0.4.0. To generate it again, run from the project root:
+//   logolith eject demo --format javascript --font smblock --mode diagonal \
+//       --colors '#ea580c,#b3497c,#7c3aed' \
+//       -o tests/fixtures/eject/javascript_diagonal/index.js \
+//       --readme-out tests/fixtures/eject/javascript_diagonal/README.md
 import process from "node:process";
 
 /** @typedef {{ readonly text: string, readonly rgb: readonly [number, number, number], readonly ansi256: number }} Span */

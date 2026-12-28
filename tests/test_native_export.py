@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from native_export import COLORS, URL, eject
+from native_export import COLORS, URL, eject, without_command
 from typer.testing import CliRunner
 
 from logolith import art, colorize
@@ -48,7 +48,8 @@ def test_eject_prints_only_the_file_without_an_output(tmp_path, output_format):
     to_stdout = runner.invoke(app, args)
     to_file = runner.invoke(app, [*args, "-o", str(tmp_path / "logo")])
     assert (to_stdout.exit_code, to_file.exit_code) == (0, 0)
-    assert to_stdout.stdout == (tmp_path / "logo").read_bytes().decode()
+    in_file = (tmp_path / "logo").read_bytes().decode()
+    assert without_command(to_stdout.stdout) == without_command(in_file)
     default = runner.invoke(app, [*args, "--mode", colorize.DEFAULT_MODE])
     assert to_stdout.stdout == default.stdout
 

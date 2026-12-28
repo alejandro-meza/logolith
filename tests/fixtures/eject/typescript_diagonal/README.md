@@ -74,3 +74,9 @@ with `ESC[0m` and a newline.
 The classic Windows console sets none of `TERM`, `WT_SESSION` or `TERM_PROGRAM`, so it shows
 no logo rather than raw escape codes. Windows Terminal can also open a program directly
 without setting `WT_SESSION`; run it from a shell that sets `TERM` or `WT_SESSION` to see it.
+
+## Generating it again
+
+The exact command is at the top of `index.ts`.
+Run it from the project root after updating logolith, or with another font, mode or
+colors to change the logo. It overwrites these files.

@@ -107,6 +107,20 @@ that the result is always the same.
 the guide come out in English and mention logolith in a comment and in the text. The CLI
 that uses the logo never prints that mention.
 
+The generated file starts with the logolith version and the exact command that produced it, ready
+to copy (in JSON, they are the `logolith` and `command` fields):
+
+```text
+// Version 0.5.0. To generate it again, run from the project root:
+//   logolith eject mi-cli --format rust --font slant --mode diagonal \
+//       --colors '#2563eb,#0f766e' -o src/logo/mod.rs
+```
+
+Run it to update the logo with a new version of logolith, or change its font, mode or colors to
+try a variant. The command has every choice explicit, even if the logo came from the wizard or
+from a manifest. Paths start at the root of the repository; a path outside it keeps only the file
+name, so personal folders are not published.
+
 ### Python
 
 It is the default format. The generated module defines `render_logo()` and only depends
@@ -190,6 +204,8 @@ logolith eject "mi-cli" --format json --colors '#2563eb,#0f766e' -o logo.json
 
 ```json
 {
+  "logolith": "0.5.0",
+  "command": "logolith eject mi-cli --format json --font slant --mode zones --colors '#2563eb,#0f766e' -o logo.json",
   "version": 1,
   "generator": "https://github.com/alejandro-meza/logolith",
   "mode": "zones",

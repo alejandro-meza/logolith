@@ -1,6 +1,7 @@
 """Shared by the tests of the formats that receive the art with its colors resolved."""
 
 import os
+import re
 import select
 import shutil
 import subprocess
@@ -48,6 +49,18 @@ def require_tool(name: str) -> str:
             pytest.fail(f"{name} is not installed")
         pytest.skip(f"{name} is not installed")
     return path
+
+
+def without_command(source: str) -> str:
+    """An exported file without the version and the command, which depend on each run."""
+    source = re.sub(r"^(#|//) Version .*\n(?:\1   .*\n)+", "", source, count=1, flags=re.M)
+    return re.sub(r'^  "logolith": .*\n  "command": .*\n', "", source, count=1, flags=re.M)
+
+
+def assert_same_export(actual: Path, example: Path) -> None:
+    """Byte for byte, except for the version and the command."""
+    contents = [without_command(path.read_bytes().decode()) for path in (actual, example)]
+    assert contents[0] == contents[1]
 
 
 def type_roots(tsc: str) -> str:
