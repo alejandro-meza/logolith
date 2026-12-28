@@ -15,9 +15,11 @@ from logolith import spans
 
 EXAMPLES = Path(__file__).parent / "fixtures" / "eject"
 EXECUTABLE = "logo-example.exe" if sys.platform == "win32" else "logo-example"
-#: What Node, .NET and PowerShell need to start on Windows, besides the PATH.
-NEEDED = ("SYSTEMROOT", "PATH", "TEMP", "TMP", "USERPROFILE", "APPDATA", "LOCALAPPDATA")
-SYSTEM = {name: os.environ[name] for name in NEEDED if name in os.environ}
+#: What decides whether the logo is printed, and how.
+TERMINAL = ("TERM", "NO_COLOR", "COLORTERM", "WT_SESSION", "TERM_PROGRAM")
+#: On Windows, programs run with everything else that a real session has: PowerShell uses it
+#: to find its modules.
+SYSTEM = {name: value for name, value in os.environ.items() if name not in TERMINAL}
 if sys.platform != "win32":
     SYSTEM = {}
 #: What .NET and PowerShell write to a terminal around the output of a program.
