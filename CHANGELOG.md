@@ -6,6 +6,8 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-28
+
 ### Added
 
 - Every exported file records the logolith version, how to install it and the exact `eject` command
