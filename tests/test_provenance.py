@@ -6,6 +6,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -132,7 +133,8 @@ def test_a_strange_text_stays_inside_a_block_comment(wordmark):
     assert stamped.endswith(" */\nrest\n")
 
 
-@pytest.mark.skipif(shutil.which("bash") is None, reason="needs Bash")
+# On Windows, `bash` starts a Linux distribution that may not be installed.
+@pytest.mark.skipif(sys.platform == "win32" or shutil.which("bash") is None, reason="needs Bash")
 @pytest.mark.parametrize("wordmark", STRANGE)
 def test_bash_reads_a_strange_text_back(wordmark):
     command = provenance.eject_command(wordmark, font="slant", mode="zones", colors=["#2563eb"])
