@@ -43,9 +43,8 @@ def _quote(value: str, *, ascii_only: bool = False) -> str:
         if char in "\\'"
         else char
         if char.isprintable() and (char.isascii() or not ascii_only)
-        else f"\\x{ord(char):02x}"
-        if ord(char) < 0x80
-        else f"\\U{ord(char):08x}"
+        # Its bytes and not \u: the Bash 3.2 of macOS does not know that escape.
+        else "".join(f"\\x{byte:02x}" for byte in char.encode())
         for char in value
     )
     escaped = escaped.replace("*/", "*\\x2f").replace("/*", "\\x2f*")

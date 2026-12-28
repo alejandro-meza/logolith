@@ -177,3 +177,8 @@ def test_a_reader_can_find_install_and_repeat_it(output_format):
 def test_the_command_in_a_c_header_is_ascii():
     args = ["eject", "demo\u00e9\U0001f600", "--format", "c", "--colors", "#2563eb"]
     assert runner.invoke(app, args).stdout.isascii()
+
+
+def test_special_characters_are_written_for_bash_3():
+    command = provenance.eject_command("\u2028", font="slant", mode="zones", colors=["#2563eb"])
+    assert command[0] == r"logolith eject $'\xe2\x80\xa8'"
